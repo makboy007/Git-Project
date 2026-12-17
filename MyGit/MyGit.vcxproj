@@ -139,12 +139,14 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\Core\Commit.cpp" />
     <ClCompile Include="..\Core\TrackedFile.cpp" />
     <ClCompile Include="..\DataStructures\BranchTree.cpp" />
     <ClCompile Include="..\DataStructures\MyPriorityQueue.cpp" />
     <ClCompile Include="MyGit.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Core\Commit.h" />
     <ClInclude Include="..\Core\TrackedFile.h" />
     <ClInclude Include="..\DataStructures\AVLTree.h" />
     <ClInclude Include="..\DataStructures\BranchTree.h" />

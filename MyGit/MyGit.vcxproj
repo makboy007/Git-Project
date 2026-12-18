@@ -139,6 +139,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\Core\Branch.cpp" />
     <ClCompile Include="..\Core\Commit.cpp" />
     <ClCompile Include="..\Core\TrackedFile.cpp" />
     <ClCompile Include="..\DataStructures\BranchTree.cpp" />
@@ -146,6 +147,7 @@
     <ClCompile Include="MyGit.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Core\Branch.h" />
     <ClInclude Include="..\Core\Commit.h" />
     <ClInclude Include="..\Core\TrackedFile.h" />
     <ClInclude Include="..\DataStructures\AVLTree.h" />

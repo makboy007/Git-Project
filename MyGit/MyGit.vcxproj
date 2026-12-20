@@ -141,6 +141,8 @@
   <ItemGroup>
     <ClCompile Include="..\Core\Branch.cpp" />
     <ClCompile Include="..\Core\Commit.cpp" />
+    <ClCompile Include="..\Core\Conflict.cpp" />
+    <ClCompile Include="..\Core\MergeState.cpp" />
     <ClCompile Include="..\Core\RefTable.cpp" />
     <ClCompile Include="..\Core\Repository.cpp" />
     <ClCompile Include="..\Core\StagingArea.cpp" />
@@ -152,6 +154,8 @@
   <ItemGroup>
     <ClInclude Include="..\Core\Branch.h" />
     <ClInclude Include="..\Core\Commit.h" />
+    <ClInclude Include="..\Core\Conflict.h" />
+    <ClInclude Include="..\Core\MergeState.h" />
     <ClInclude Include="..\Core\RefTable.h" />
     <ClInclude Include="..\Core\Repository.h" />
     <ClInclude Include="..\Core\StagingArea.h" />

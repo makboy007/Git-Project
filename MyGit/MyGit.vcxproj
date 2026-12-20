@@ -142,6 +142,7 @@
     <ClCompile Include="..\Core\Branch.cpp" />
     <ClCompile Include="..\Core\Commit.cpp" />
     <ClCompile Include="..\Core\RefTable.cpp" />
+    <ClCompile Include="..\Core\Repository.cpp" />
     <ClCompile Include="..\Core\StagingArea.cpp" />
     <ClCompile Include="..\Core\TrackedFile.cpp" />
     <ClCompile Include="..\DataStructures\BranchTree.cpp" />
@@ -152,6 +153,7 @@
     <ClInclude Include="..\Core\Branch.h" />
     <ClInclude Include="..\Core\Commit.h" />
     <ClInclude Include="..\Core\RefTable.h" />
+    <ClInclude Include="..\Core\Repository.h" />
     <ClInclude Include="..\Core\StagingArea.h" />
     <ClInclude Include="..\Core\TrackedFile.h" />
     <ClInclude Include="..\DataStructures\AVLTree.h" />

@@ -1,0 +1,74 @@
+#ifndef REPOSITORY_H
+#define REPOSITORY_H
+
+#include <string>
+#include "Commit.h"
+#include "RefTable.h"
+#include "StagingArea.h"
+#include "../DataStructures/BST.h"
+#include "../DataStructures/BranchTree.h"
+
+using namespace std;
+
+class Repository {
+private:
+    BST<string, Commit*> commits;
+    BranchTree branches;    // ساختار درختی شاخه‌ها
+    RefTable refs;// شناسه آخرین کامیت هر شاخه
+    StagingArea stagingArea;
+    string currentBranchName;    // نام شاخه فعلی
+
+public:
+    Repository();
+    ~Repository();
+
+    Repository(const Repository&) = delete;
+    Repository& operator=(const Repository&) = delete;
+
+    // ساخت مخزن و شاخه اولیه
+    bool initialize(const string& initialBranchName);
+
+    // اضافه کردن کامیت به مخزن و شاخه
+    bool addCommit(Commit* commit, const string& branchName);
+
+    // دریافت کامیت با شناسه
+    Commit* getCommit(const string& commitId) const;
+
+    bool hasCommit(const string& commitId) const;
+
+    // ساخت شاخه جدید
+    bool createBranch(
+        const string& branchName,
+        const string& parentBranchName,
+        const string& forkCommitId
+    );
+
+    // تغییر شاخه فعلی
+    bool checkoutBranch(const string& branchName);
+
+    // دریافت شناسه آخرین کامیت شاخه
+    bool getHeadCommitId(
+        const string& branchName,
+        string& commitId
+    ) const;
+
+    // دریافت آخرین کامیت شاخه
+    Commit* getHeadCommit(const string& branchName) const;
+
+    // دریافت آخرین کامیت شاخه فعلی
+    Commit* getCurrentCommit() const;
+
+    const string& getCurrentBranchName() const;
+
+    bool hasBranch(const string& branchName) const;
+
+    int getCommitCount() const;
+    int getBranchCount() const;
+
+    bool isEmpty() const;
+
+    StagingArea& getStagingArea();
+    const StagingArea& getStagingArea() const;
+};
+
+#endif

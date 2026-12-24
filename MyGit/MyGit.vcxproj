@@ -139,6 +139,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\Algorithms\Hasher.cpp" />
     <ClCompile Include="..\Core\Branch.cpp" />
     <ClCompile Include="..\Core\Commit.cpp" />
     <ClCompile Include="..\Core\Conflict.cpp" />
@@ -156,6 +157,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Algorithms\Hasher.h" />
     <ClInclude Include="..\Core\Branch.h" />
     <ClInclude Include="..\Core\Commit.h" />
     <ClInclude Include="..\Core\Conflict.h" />

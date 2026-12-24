@@ -51,6 +51,9 @@
     <ClCompile Include="..\Storage\FileManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\Storage\RepositoryStorage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\DataStructures\AVLTree.h">
@@ -99,6 +102,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Storage\FileManager.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Storage\RepositoryStorage.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

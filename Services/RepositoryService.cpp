@@ -1,0 +1,138 @@
+#include "RepositoryService.h"
+
+RepositoryService::RepositoryService(Repository& repo,
+    IRepositoryDataSource& source) : repository(repo), dataSource(source) {}
+
+bool RepositoryService::initialize(const std::string& initialBranchName) {
+    if (!dataSource.initialize(initialBranchName)) return false;
+    return repository.initialize(initialBranchName);
+}
+
+bool RepositoryService::restoreBranch(const std::string& branchName,
+    const std::string& parentName, const std::string& forkId,
+    const std::string& headId) {
+    if (!parentName.empty()) {
+        if (!repository.createBranch(branchName, parentName, forkId)) return false;
+    }
+
+    // Reconstruct this branch's first-parent chain from fork to HEAD.
+    std::string* reverseIds = nullptr;
+    int count = 0;
+    if (!headId.empty()) {
+        std::string cursor = headId;
+        while (!cursor.empty() && cursor != forkId) {
+            Commit* c = nullptr;
+            if (!dataSource.loadCommit(cursor, c) || c == nullptr) {
+                delete c; delete[] reverseIds; return false;
+            }
+            std::string parent = c->getParentCommitId();
+            delete c;
+            std::string* grown = new std::string[count + 1];
+            for (int i = 0; i < count; ++i) grown[i] = reverseIds[i];
+            grown[count++] = cursor;
+            delete[] reverseIds;
+            reverseIds = grown;
+            cursor = parent;
+            if (count > dataSource.getCommitCount()) { delete[] reverseIds; return false; }
+        }
+        if (cursor != forkId && !forkId.empty()) { delete[] reverseIds; return false; }
+    }
+
+    for (int i = count - 1; i >= 0; --i) {
+        Commit* commit = nullptr;
+        if (!dataSource.loadCommit(reverseIds[i], commit) || commit == nullptr) {
+            delete commit; delete[] reverseIds; return false;
+        }
+        // A merge's second parent may belong to a sibling branch. Its existence
+        // is validated after all branches have been restored by the data source.
+        if (!repository.addCommit(commit, branchName)) {
+            delete commit; delete[] reverseIds; return false;
+        }
+    }
+    delete[] reverseIds;
+    return true;
+}
+
+bool RepositoryService::load() {
+    if (!dataSource.isInitialized() || !repository.isEmpty() ||
+        repository.getBranchCount() != 0) return false;
+
+    int branchCount = dataSource.getBranchCount();
+    int commitCount = dataSource.getCommitCount();
+    if (branchCount <= 0 || commitCount < 0) return false;
+
+    std::string* names = new std::string[branchCount];
+    if (!dataSource.getBranchNames(names, branchCount)) { delete[] names; return false; }
+
+    int rootIndex = -1;
+    for (int i = 0; i < branchCount; ++i) {
+        std::string h, p, f;
+        if (!dataSource.loadBranch(names[i], h, p, f)) { delete[] names; return false; }
+        if (p.empty()) {
+            if (rootIndex != -1) { delete[] names; return false; }
+            rootIndex = i;
+        }
+    }
+    if (rootIndex == -1) { delete[] names; return false; }
+
+    std::string rootHead, parent, fork;
+    if (!dataSource.loadBranch(names[rootIndex], rootHead, parent, fork) ||
+        !repository.initialize(names[rootIndex]) ||
+        !restoreBranch(names[rootIndex], "", "", rootHead)) {
+        delete[] names; return false;
+    }
+
+    bool* done = new bool[branchCount];
+    for (int i = 0; i < branchCount; ++i) done[i] = (i == rootIndex);
+    int completed = 1;
+    bool progress = true;
+    while (completed < branchCount && progress) {
+        progress = false;
+        for (int i = 0; i < branchCount; ++i) {
+            if (done[i]) continue;
+            std::string h, p, f;
+            if (!dataSource.loadBranch(names[i], h, p, f)) continue;
+            bool parentReady = false;
+            for (int j = 0; j < branchCount; ++j)
+                if (done[j] && names[j] == p) parentReady = true;
+            if (!parentReady) continue;
+            if (!restoreBranch(names[i], p, f, h)) { delete[] done; delete[] names; return false; }
+            done[i] = true; ++completed; progress = true;
+        }
+    }
+
+    std::string current;
+    bool ok = completed == branchCount && dataSource.loadCurrentBranch(current)
+        && repository.checkoutBranch(current);
+    delete[] done; delete[] names;
+    return ok;
+}
+
+bool RepositoryService::persistCommit(Commit* commit, const std::string& branchName) {
+    if (commit == nullptr || !repository.hasBranch(branchName) ||
+        dataSource.commitExists(commit->getId())) return false;
+    std::string oldHead;
+    if (!repository.getHeadCommitId(branchName, oldHead) ||
+        commit->getParentCommitId() != oldHead) return false;
+    if (!dataSource.saveCommit(*commit)) return false;
+    if (!dataSource.updateBranchHead(branchName, commit->getId())) return false;
+    if (!repository.addCommit(commit, branchName)) {
+        dataSource.updateBranchHead(branchName, oldHead);
+        return false;
+    }
+    return true;
+}
+
+bool RepositoryService::createBranch(const std::string& name,
+    const std::string& parent, const std::string& fork) {
+    if (repository.hasBranch(name) || !repository.hasCommit(fork) ||
+        !repository.hasBranch(parent)) return false;
+    if (!dataSource.saveBranch(name, fork, parent, fork)) return false;
+    if (!repository.createBranch(name, parent, fork)) return false;
+    return true;
+}
+
+bool RepositoryService::checkoutBranch(const std::string& name) {
+    if (!repository.hasBranch(name) || !dataSource.saveCurrentBranch(name)) return false;
+    return repository.checkoutBranch(name);
+}

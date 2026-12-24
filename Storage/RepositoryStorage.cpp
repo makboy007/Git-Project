@@ -1,3 +1,4 @@
+
 #include "RepositoryStorage.h"
 #include "FileManager.h"
 
@@ -12,21 +13,37 @@ using namespace std;
 namespace fs = std::filesystem;
 
 
+// --------------------------------------------------
+// Constructor
+// --------------------------------------------------
+
 RepositoryStorage::RepositoryStorage(const string& projectPath) {
     repositoryPath =
         (fs::path(projectPath) / ".mygit").string();
 }
 
 
-// ساخت مسیر پوشه کامیت
+// --------------------------------------------------
+// Path Helpers
+// --------------------------------------------------
+
 string RepositoryStorage::getCommitDirectory(
     const string& commitId
 ) const {
     return (fs::path(repositoryPath) / "commits" / commitId).string();
 }
 
+string RepositoryStorage::getBranchPath(
+    const string& branchName
+) const {
+    return (fs::path(repositoryPath) / "refs" / "heads" / branchName).string();
+}
 
-// بررسی معتبر بودن شناسه
+
+// --------------------------------------------------
+// Validation
+// --------------------------------------------------
+
 bool RepositoryStorage::isValidIdentifier(
     const string& id
 ) const {
@@ -45,7 +62,10 @@ bool RepositoryStorage::isValidIdentifier(
 }
 
 
-// ایجاد ساختار اولیه مخزن
+// --------------------------------------------------
+// Initialize Repository
+// --------------------------------------------------
+
 bool RepositoryStorage::initialize(
     const string& initialBranchName
 ) {
@@ -53,37 +73,25 @@ bool RepositoryStorage::initialize(
         return false;
     }
 
-    // اگر مخزن از قبل وجود داشته باشد، دوباره ساخته نمی‌شود.
     if (FileManager::exists(repositoryPath)) {
         return false;
     }
 
-    // ایجاد پوشه اصلی
     if (!FileManager::createDirectories(repositoryPath)) {
         return false;
     }
 
-    // ایجاد پوشه‌های داخلی
     bool directoriesCreated =
-        FileManager::createDirectories(
-            repositoryPath + "/staging"
-        ) &&
-        FileManager::createDirectories(
-            repositoryPath + "/refs/heads"
-        ) &&
-        FileManager::createDirectories(
-            repositoryPath + "/commits"
-        ) &&
-        FileManager::createDirectories(
-            repositoryPath + "/pull-requests"
-        );
+        FileManager::createDirectories(repositoryPath + "/staging") &&
+        FileManager::createDirectories(repositoryPath + "/refs/heads") &&
+        FileManager::createDirectories(repositoryPath + "/commits") &&
+        FileManager::createDirectories(repositoryPath + "/pull-requests");
 
     if (!directoriesCreated) {
         FileManager::removeDirectory(repositoryPath);
         return false;
     }
 
-    // تنظیم شاخه فعلی
     string headContent =
         "ref: refs/heads/" + initialBranchName;
 
@@ -95,29 +103,22 @@ bool RepositoryStorage::initialize(
         return false;
     }
 
-    // ایجاد فایل تنظیمات
     if (!FileManager::writeFile(
-        repositoryPath + "/config",
-        ""
+        repositoryPath + "/config", ""
     )) {
         FileManager::removeDirectory(repositoryPath);
         return false;
     }
 
-    // ایجاد فایل وضعیت ادغام
     if (!FileManager::writeFile(
-        repositoryPath + "/MERGE_STATE",
-        ""
+        repositoryPath + "/MERGE_STATE", ""
     )) {
         FileManager::removeDirectory(repositoryPath);
         return false;
     }
 
-    // ایجاد مرجع شاخه اولیه
-    if (!FileManager::writeFile(
-        repositoryPath + "/refs/heads/" + initialBranchName,
-        ""
-    )) {
+    // شاخه اولیه، شاخه ریشه است.
+    if (!saveBranch(initialBranchName, "", "", "")) {
         FileManager::removeDirectory(repositoryPath);
         return false;
     }
@@ -126,7 +127,10 @@ bool RepositoryStorage::initialize(
 }
 
 
-// بررسی وجود مخزن
+// --------------------------------------------------
+// Repository Status
+// --------------------------------------------------
+
 bool RepositoryStorage::isInitialized() const {
     return FileManager::isDirectory(repositoryPath) &&
         FileManager::isFile(repositoryPath + "/HEAD") &&
@@ -135,7 +139,62 @@ bool RepositoryStorage::isInitialized() const {
 }
 
 
-// ذخیره اطلاعات کامیت
+// --------------------------------------------------
+// Load Current Branch
+// --------------------------------------------------
+
+bool RepositoryStorage::loadCurrentBranch(
+    string& branchName
+) const {
+    branchName.clear();
+
+    if (!isInitialized()) {
+        return false;
+    }
+
+    string content;
+
+    if (!FileManager::readFile(
+        repositoryPath + "/HEAD",
+        content
+    )) {
+        return false;
+    }
+
+    const string prefix = "ref: refs/heads/";
+
+    if (content.compare(0, prefix.size(), prefix) != 0) {
+        // حالت Detached HEAD فعلاً در این متد پشتیبانی نمی‌شود.
+        return false;
+    }
+
+    string name = content.substr(prefix.size());
+
+    if (!isValidIdentifier(name)) {
+        return false;
+    }
+
+    if (!FileManager::isFile(getBranchPath(name))) {
+        return false;
+    }
+
+    branchName = name;
+    return true;
+}
+
+
+bool RepositoryStorage::saveCurrentBranch(const string& branchName) const {
+    if (!isInitialized() || !isValidIdentifier(branchName) ||
+        !FileManager::isFile(getBranchPath(branchName))) return false;
+    return FileManager::writeFile(repositoryPath + "/HEAD",
+        "ref: refs/heads/" + branchName);
+}
+
+
+// --------------------------------------------------
+// Save Commit
+// --------------------------------------------------
+
 bool RepositoryStorage::saveCommit(
     const Commit& commit
 ) const {
@@ -149,19 +208,16 @@ bool RepositoryStorage::saveCommit(
     string commitDirectory =
         getCommitDirectory(commitId);
 
-    // اگر کامیت قبلاً ذخیره شده باشد، عملیات انجام نمی‌شود.
     if (FileManager::exists(commitDirectory)) {
         return false;
     }
 
-    // ایجاد پوشه کامیت و پوشه files
     if (!FileManager::createDirectories(
         commitDirectory + "/files"
     )) {
         return false;
     }
 
-    // آماده‌سازی اطلاعات برای ذخیره
     ostringstream data;
 
     data << "MYGIT_COMMIT 1\n";
@@ -182,7 +238,6 @@ bool RepositoryStorage::saveCommit(
 
     data << fileCount << '\n';
 
-    // دریافت اطلاعات فایل‌های کامیت از AVLTree
     if (fileCount > 0) {
         string* paths = new string[fileCount];
         TrackedFile* trackedFiles = new TrackedFile[fileCount];
@@ -202,7 +257,6 @@ bool RepositoryStorage::saveCommit(
         delete[] trackedFiles;
     }
 
-    // ذخیره اطلاعات در metadata
     if (!FileManager::writeFile(
         commitDirectory + "/metadata",
         data.str()
@@ -215,7 +269,10 @@ bool RepositoryStorage::saveCommit(
 }
 
 
-// بازیابی اطلاعات کامیت
+// --------------------------------------------------
+// Load Commit
+// --------------------------------------------------
+
 bool RepositoryStorage::loadCommit(
     const string& commitId,
     Commit*& output
@@ -253,7 +310,6 @@ bool RepositoryStorage::loadCommit(
     string message;
     string authorName;
     string authorEmail;
-
     string parentCommitId;
     string secondParentCommitId;
 
@@ -291,7 +347,6 @@ bool RepositoryStorage::loadCommit(
         static_cast<time_t>(timestamp)
     );
 
-    // بازیابی فایل‌های کامیت
     for (int i = 0; i < fileCount; i++) {
         string path;
         string contentHash;
@@ -304,11 +359,7 @@ bool RepositoryStorage::loadCommit(
         if (!data ||
             path.empty() ||
             !loadedCommit->addFile(
-                TrackedFile(
-                    path,
-                    contentHash,
-                    sourceCommitId
-                )
+                TrackedFile(path, contentHash, sourceCommitId)
             )) {
 
             delete loadedCommit;
@@ -317,12 +368,14 @@ bool RepositoryStorage::loadCommit(
     }
 
     output = loadedCommit;
-
     return true;
 }
 
 
-// بررسی وجود کامیت
+// --------------------------------------------------
+// Commit Exists
+// --------------------------------------------------
+
 bool RepositoryStorage::commitExists(
     const string& commitId
 ) const {
@@ -337,7 +390,278 @@ bool RepositoryStorage::commitExists(
 }
 
 
-// به‌روزرسانی HEAD یک شاخه
+// --------------------------------------------------
+// Save Branch
+// --------------------------------------------------
+
+bool RepositoryStorage::saveBranch(
+    const string& branchName,
+    const string& headCommitId,
+    const string& parentBranchName,
+    const string& forkCommitId
+) const {
+    if (!isInitialized() ||
+        !isValidIdentifier(branchName)) {
+        return false;
+    }
+
+    if (!headCommitId.empty() &&
+        !isValidIdentifier(headCommitId)) {
+        return false;
+    }
+
+    // شاخه ریشه والد و نقطه انشعاب ندارد.
+    if (parentBranchName.empty() != forkCommitId.empty()) {
+        return false;
+    }
+
+    if (!parentBranchName.empty() &&
+        !isValidIdentifier(parentBranchName)) {
+        return false;
+    }
+
+    if (!forkCommitId.empty() &&
+        !isValidIdentifier(forkCommitId)) {
+        return false;
+    }
+
+    ostringstream data;
+
+    data << "MYGIT_BRANCH 1\n";
+    data << quoted(headCommitId) << '\n';
+    data << quoted(parentBranchName) << '\n';
+    data << quoted(forkCommitId) << '\n';
+
+    return FileManager::writeFile(
+        getBranchPath(branchName),
+        data.str()
+    );
+}
+
+
+// --------------------------------------------------
+// Load Branch
+// --------------------------------------------------
+
+bool RepositoryStorage::loadBranch(
+    const string& branchName,
+    string& headCommitId,
+    string& parentBranchName,
+    string& forkCommitId
+) const {
+    headCommitId.clear();
+    parentBranchName.clear();
+    forkCommitId.clear();
+
+    if (!isInitialized() ||
+        !isValidIdentifier(branchName)) {
+        return false;
+    }
+
+    string content;
+
+    if (!FileManager::readFile(
+        getBranchPath(branchName),
+        content
+    )) {
+        return false;
+    }
+
+    istringstream data(content);
+
+    string format;
+    int version;
+
+    data >> format >> version;
+
+    if (!data ||
+        format != "MYGIT_BRANCH" ||
+        version != 1) {
+        return false;
+    }
+
+    data >> quoted(headCommitId);
+    data >> quoted(parentBranchName);
+    data >> quoted(forkCommitId);
+
+    if (!data) {
+        return false;
+    }
+
+    if ((!headCommitId.empty() &&
+        !isValidIdentifier(headCommitId)) ||
+        (!parentBranchName.empty() &&
+            !isValidIdentifier(parentBranchName)) ||
+        (!forkCommitId.empty() &&
+            !isValidIdentifier(forkCommitId))) {
+        return false;
+    }
+
+    if (parentBranchName.empty() != forkCommitId.empty()) {
+        return false;
+    }
+
+    return true;
+}
+
+
+// --------------------------------------------------
+// Branch Count
+// --------------------------------------------------
+
+int RepositoryStorage::getBranchCount() const {
+    if (!isInitialized()) {
+        return -1;
+    }
+
+    int count = 0;
+
+    try {
+        fs::path headsPath =
+            fs::path(repositoryPath) / "refs" / "heads";
+
+        for (const auto& entry : fs::directory_iterator(headsPath)) {
+            if (entry.is_regular_file() &&
+                isValidIdentifier(entry.path().filename().string())) {
+                count++;
+            }
+        }
+    }
+    catch (const fs::filesystem_error&) {
+        return -1;
+    }
+
+    return count;
+}
+
+
+// --------------------------------------------------
+// Get Branch Names
+// --------------------------------------------------
+
+bool RepositoryStorage::getBranchNames(
+    string* output,
+    int outputCapacity
+) const {
+    if (!isInitialized() || output == nullptr) {
+        return false;
+    }
+
+    int count = getBranchCount();
+
+    if (count < 0 || outputCapacity < count) {
+        return false;
+    }
+
+    int index = 0;
+
+    try {
+        fs::path headsPath =
+            fs::path(repositoryPath) / "refs" / "heads";
+
+        for (const auto& entry : fs::directory_iterator(headsPath)) {
+            if (entry.is_regular_file()) {
+                string name = entry.path().filename().string();
+
+                if (isValidIdentifier(name)) {
+                    output[index++] = name;
+                }
+            }
+        }
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+
+    return index == count;
+}
+
+
+// --------------------------------------------------
+// Commit Count
+// --------------------------------------------------
+
+int RepositoryStorage::getCommitCount() const {
+    if (!isInitialized()) {
+        return -1;
+    }
+
+    int count = 0;
+
+    try {
+        fs::path commitsPath =
+            fs::path(repositoryPath) / "commits";
+
+        for (const auto& entry : fs::directory_iterator(commitsPath)) {
+            if (entry.is_directory()) {
+                string id = entry.path().filename().string();
+
+                if (isValidIdentifier(id) &&
+                    FileManager::isFile(
+                        (entry.path() / "metadata").string()
+                    )) {
+                    count++;
+                }
+            }
+        }
+    }
+    catch (const fs::filesystem_error&) {
+        return -1;
+    }
+
+    return count;
+}
+
+
+// --------------------------------------------------
+// Get Commit IDs
+// --------------------------------------------------
+
+bool RepositoryStorage::getCommitIds(
+    string* output,
+    int outputCapacity
+) const {
+    if (!isInitialized() || output == nullptr) {
+        return false;
+    }
+
+    int count = getCommitCount();
+
+    if (count < 0 || outputCapacity < count) {
+        return false;
+    }
+
+    int index = 0;
+
+    try {
+        fs::path commitsPath =
+            fs::path(repositoryPath) / "commits";
+
+        for (const auto& entry : fs::directory_iterator(commitsPath)) {
+            if (entry.is_directory()) {
+                string id = entry.path().filename().string();
+
+                if (isValidIdentifier(id) &&
+                    FileManager::isFile(
+                        (entry.path() / "metadata").string()
+                    )) {
+                    output[index++] = id;
+                }
+            }
+        }
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+
+    return index == count;
+}
+
+
+// --------------------------------------------------
+// Update Branch HEAD
+// --------------------------------------------------
+
 bool RepositoryStorage::updateBranchHead(
     const string& branchName,
     const string& commitId
@@ -352,15 +676,24 @@ bool RepositoryStorage::updateBranchHead(
         return false;
     }
 
-    string branchPath =
-        repositoryPath + "/refs/heads/" + branchName;
+    string oldHead;
+    string parentBranch;
+    string forkCommit;
 
-    if (!FileManager::isFile(branchPath)) {
+    if (!loadBranch(
+        branchName,
+        oldHead,
+        parentBranch,
+        forkCommit
+    )) {
         return false;
     }
 
-    return FileManager::writeFile(
-        branchPath,
-        commitId
+    // اطلاعات والد و نقطه انشعاب حفظ می‌شوند.
+    return saveBranch(
+        branchName,
+        commitId,
+        parentBranch,
+        forkCommit
     );
 }

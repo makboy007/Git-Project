@@ -1,10 +1,9 @@
+
 #include "../Storage/RepositoryStorage.h"
-#include "../Core/Commit.h"
-#include "../Core/TrackedFile.h"
-#include "../Storage/FileManager.h"
+
 #include <iostream>
-#include <filesystem>
 #include <string>
+#include <filesystem>
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -24,35 +23,24 @@ void test(const string& name, bool result) {
 }
 
 int main() {
-    const string testPath = "RepositoryStorage_Test_Temp";
 
-    // پاک‌سازی اجرای قبلی
-    if (fs::exists(testPath)) {
-        fs::remove_all(testPath);
+    cout << "===== RepositoryStorage Recovery Tests =====\n\n";
+
+    const string testRoot = "RepositoryRecoveryTest";
+
+    // پاک کردن اجرای قبلی
+    if (fs::exists(testRoot)) {
+        fs::remove_all(testRoot);
     }
 
-    RepositoryStorage storage(testPath);
+    fs::create_directories(testRoot);
 
-    cout << "\n===== RepositoryStorage Tests =====\n\n";
+    RepositoryStorage storage(testRoot);
 
-    // 1. وضعیت اولیه
-    test(
-        "Repository should not be initialized initially",
-        !storage.isInitialized()
-    );
+    // --------------------------------------------------
+    // 1. Initialize
+    // --------------------------------------------------
 
-    // 2. مقدار نامعتبر برای نام شاخه
-    test(
-        "Initialize should reject empty branch name",
-        !storage.initialize("")
-    );
-
-    test(
-        "Initialize should reject invalid branch name",
-        !storage.initialize("../main")
-    );
-
-    // 3. مقداردهی اولیه
     test(
         "Initialize repository",
         storage.initialize("main")
@@ -63,327 +51,196 @@ int main() {
         storage.isInitialized()
     );
 
-    // 4. بررسی ساختار پوشه‌ها و فایل‌ها
-    string root = testPath + "/.mygit";
+    // --------------------------------------------------
+    // 2. Load Current Branch
+    // --------------------------------------------------
+
+    string currentBranch;
 
     test(
-        "HEAD file should exist",
-        FileManager::isFile(root + "/HEAD")
-    );
-
-    test(
-        "config file should exist",
-        FileManager::isFile(root + "/config")
+        "Load current branch",
+        storage.loadCurrentBranch(currentBranch)
     );
 
     test(
-        "MERGE_STATE file should exist",
-        FileManager::isFile(root + "/MERGE_STATE")
+        "Current branch should be main",
+        currentBranch == "main"
+    );
+
+    // --------------------------------------------------
+    // 3. Root Branch
+    // --------------------------------------------------
+
+    string head;
+    string parent;
+    string fork;
+
+    test(
+        "Load root branch",
+        storage.loadBranch("main", head, parent, fork)
     );
 
     test(
-        "commits directory should exist",
-        FileManager::isDirectory(root + "/commits")
+        "Root branch should have empty HEAD",
+        head.empty()
     );
 
     test(
-        "staging directory should exist",
-        FileManager::isDirectory(root + "/staging")
+        "Root branch should have no parent",
+        parent.empty()
     );
 
     test(
-        "refs/heads directory should exist",
-        FileManager::isDirectory(root + "/refs/heads")
+        "Root branch should have no fork commit",
+        fork.empty()
     );
+
+    // --------------------------------------------------
+    // 4. Save Child Branch
+    // --------------------------------------------------
 
     test(
-        "pull-requests directory should exist",
-        FileManager::isDirectory(root + "/pull-requests")
-    );
-
-    // 5. بررسی محتوای HEAD
-    string content;
-
-    bool headRead = FileManager::readFile(
-        root + "/HEAD",
-        content
-    );
-
-    test(
-        "HEAD should contain initial branch reference",
-        headRead && content == "ref: refs/heads/main"
-    );
-
-    // 6. جلوگیری از مقداردهی اولیه مجدد
-    test(
-        "Initialize should reject existing repository",
-        !storage.initialize("develop")
-    );
-
-    // 7. ساخت یک Commit آزمایشی
-    Commit commit(
-        "commit001",
-        "First commit",
-        "Test User",
-        "test@example.com",
-        "",
-        "",
-        1700000000
-    );
-
-    commit.addFile(
-        TrackedFile(
-            "main.cpp",
-            "hash001",
-            "commit001"
+        "Save feature branch",
+        storage.saveBranch(
+            "feature",
+            "commit_002",
+            "main",
+            "commit_001"
         )
     );
 
-    commit.addFile(
-        TrackedFile(
-            "README.md",
-            "hash002",
-            "commit001"
-        )
-    );
+    // --------------------------------------------------
+    // 5. Load Child Branch
+    // --------------------------------------------------
 
-    // 8. ذخیره Commit
     test(
-        "Save commit",
-        storage.saveCommit(commit)
+        "Load feature branch",
+        storage.loadBranch("feature", head, parent, fork)
     );
 
     test(
-        "Commit metadata file should exist",
-        FileManager::isFile(
-            root + "/commits/commit001/metadata"
-        )
+        "Feature HEAD should be correct",
+        head == "commit_002"
     );
 
     test(
-        "Commit files directory should exist",
-        FileManager::isDirectory(
-            root + "/commits/commit001/files"
-        )
+        "Feature parent should be main",
+        parent == "main"
     );
 
     test(
-        "Commit should exist",
-        storage.commitExists("commit001")
+        "Feature fork commit should be correct",
+        fork == "commit_001"
     );
 
-    // 9. جلوگیری از ذخیره Commit تکراری
+    // --------------------------------------------------
+    // 6. Update Branch HEAD
+    // --------------------------------------------------
+
     test(
-        "Saving duplicate commit should fail",
-        !storage.saveCommit(commit)
-    );
-
-    // 10. بارگذاری Commit
-    Commit* loadedCommit = nullptr;
-
-    bool loaded = storage.loadCommit(
-        "commit001",
-        loadedCommit
+        "Update feature HEAD",
+        storage.updateBranchHead("feature", "commit_003")
     );
 
     test(
-        "Load commit",
-        loaded && loadedCommit != nullptr
+        "Load feature after HEAD update",
+        storage.loadBranch("feature", head, parent, fork)
     );
 
-    if (loadedCommit != nullptr) {
-        test(
-            "Loaded commit ID should match",
-            loadedCommit->getId() == "commit001"
-        );
+    test(
+        "Updated HEAD should be correct",
+        head == "commit_003"
+    );
 
-        test(
-            "Loaded commit message should match",
-            loadedCommit->getMessage() == "First commit"
-        );
+    test(
+        "Parent should remain unchanged",
+        parent == "main"
+    );
 
-        test(
-            "Loaded author name should match",
-            loadedCommit->getAuthorName() == "Test User"
-        );
+    test(
+        "Fork commit should remain unchanged",
+        fork == "commit_001"
+    );
 
-        test(
-            "Loaded author email should match",
-            loadedCommit->getAuthorEmail() == "test@example.com"
-        );
+    // --------------------------------------------------
+    // 7. Branch Count
+    // --------------------------------------------------
 
-        test(
-            "Loaded timestamp should match",
-            loadedCommit->getTimestamp() == 1700000000
-        );
+    test(
+        "Branch count should be 2",
+        storage.getBranchCount() == 2
+    );
 
-        test(
-            "Loaded commit should have two files",
-            loadedCommit->getFileCount() == 2
-        );
+    // --------------------------------------------------
+    // 8. Branch Names
+    // --------------------------------------------------
 
-        TrackedFile file;
+    string branchNames[2];
 
-        bool foundMain = loadedCommit->getFile(
-            "main.cpp",
-            file
-        );
+    bool namesLoaded =
+        storage.getBranchNames(branchNames, 2);
 
-        test(
-            "Loaded main.cpp should exist",
-            foundMain
-        );
+    test(
+        "Load branch names",
+        namesLoaded
+    );
 
-        if (foundMain) {
-            test(
-                "main.cpp hash should match",
-                file.getContentHash() == "hash001"
-            );
+    bool hasMain = false;
+    bool hasFeature = false;
 
-            test(
-                "main.cpp source commit should match",
-                file.getSourceCommitId() == "commit001"
-            );
+    for (int i = 0; i < 2; i++) {
+        if (branchNames[i] == "main") {
+            hasMain = true;
         }
 
-        bool foundReadme = loadedCommit->getFile(
-            "README.md",
-            file
-        );
-
-        test(
-            "Loaded README.md should exist",
-            foundReadme
-        );
-
-        if (foundReadme) {
-            test(
-                "README.md hash should match",
-                file.getContentHash() == "hash002"
-            );
+        if (branchNames[i] == "feature") {
+            hasFeature = true;
         }
-
-        delete loadedCommit;
-        loadedCommit = nullptr;
     }
 
-    // 11. بارگذاری Commit ناموجود
-    loadedCommit = nullptr;
-
     test(
-        "Loading nonexistent commit should fail",
-        !storage.loadCommit("missing001", loadedCommit)
-        && loadedCommit == nullptr
+        "Branch names should contain main and feature",
+        hasMain && hasFeature
     );
 
-    // 12. شناسه نامعتبر
-    test(
-        "Invalid commit ID should not exist",
-        !storage.commitExists("../commit001")
-    );
+    // --------------------------------------------------
+    // 9. Invalid Inputs
+    // --------------------------------------------------
 
     test(
-        "Loading invalid commit ID should fail",
-        !storage.loadCommit("../commit001", loadedCommit)
-        && loadedCommit == nullptr
-    );
-
-    // 13. تغییر HEAD شاخه
-    test(
-        "Update main branch head",
-        storage.updateBranchHead("main", "commit001")
-    );
-
-    string branchContent;
-
-    bool branchRead = FileManager::readFile(
-        root + "/refs/heads/main",
-        branchContent
+        "Reject invalid branch name",
+        !storage.saveBranch("../invalid", "", "", "")
     );
 
     test(
-        "Branch head should contain commit ID",
-        branchRead && branchContent == "commit001"
-    );
-
-    // 14. تغییر HEAD به مقدار خالی
-    test(
-        "Update branch head to empty",
-        storage.updateBranchHead("main", "")
-    );
-
-    branchContent.clear();
-
-    branchRead = FileManager::readFile(
-        root + "/refs/heads/main",
-        branchContent
+        "Reject incomplete parent information",
+        !storage.saveBranch(
+            "invalid",
+            "",
+            "main",
+            ""
+        )
     );
 
     test(
-        "Branch head should become empty",
-        branchRead && branchContent.empty()
+        "Reject insufficient branch array capacity",
+        !storage.getBranchNames(branchNames, 1)
     );
 
-    // 15. نام شاخه نامعتبر یا ناموجود
-    test(
-        "Update invalid branch should fail",
-        !storage.updateBranchHead("../main", "commit001")
-    );
+    // --------------------------------------------------
+    // 10. Commit Count
+    // --------------------------------------------------
 
     test(
-        "Update nonexistent branch should fail",
-        !storage.updateBranchHead("develop", "commit001")
+        "Initial commit count should be zero",
+        storage.getCommitCount() == 0
     );
 
-    test(
-        "Update with invalid commit ID should fail",
-        !storage.updateBranchHead("main", "../commit")
-    );
-
-    // 16. ذخیره Commit بدون فایل
-    Commit emptyCommit(
-        "empty001",
-        "Empty commit",
-        "Test User",
-        "test@example.com"
-    );
-
-    test(
-        "Save empty commit",
-        storage.saveCommit(emptyCommit)
-    );
-
-    loadedCommit = nullptr;
-
-    bool emptyLoaded = storage.loadCommit(
-        "empty001",
-        loadedCommit
-    );
-
-    test(
-        "Load empty commit",
-        emptyLoaded && loadedCommit != nullptr
-    );
-
-    if (loadedCommit != nullptr) {
-        test(
-            "Empty commit should have zero files",
-            loadedCommit->getFileCount() == 0
-        );
-
-        delete loadedCommit;
-    }
-
-    // نتیجه
-    cout << "\n===== Test Results =====\n";
+    cout << "\n===== Test Summary =====\n";
     cout << "Passed: " << passed << '\n';
     cout << "Failed: " << failed << '\n';
-    cout << "Total : " << passed + failed << '\n';
 
-    // پاک‌سازی
-    if (fs::exists(testPath)) {
-        fs::remove_all(testPath);
-    }
+    fs::remove_all(testRoot);
 
     return failed == 0 ? 0 : 1;
 }

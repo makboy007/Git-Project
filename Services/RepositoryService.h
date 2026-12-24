@@ -1,0 +1,28 @@
+#ifndef REPOSITORY_SERVICE_H
+#define REPOSITORY_SERVICE_H
+
+#include "../Core/Repository.h"
+#include "../Core/IRepositoryDataSource.h"
+
+// Coordinates the in-memory Repository and a persistence implementation.
+class RepositoryService {
+private:
+    Repository& repository;
+    IRepositoryDataSource& dataSource;
+
+    bool restoreBranch(const std::string& branchName,
+        const std::string& parentName, const std::string& forkId,
+        const std::string& headId);
+
+public:
+    RepositoryService(Repository& repository, IRepositoryDataSource& dataSource);
+
+    bool initialize(const std::string& initialBranchName);
+    bool load();
+    bool persistCommit(Commit* commit, const std::string& branchName);
+    bool createBranch(const std::string& branchName,
+        const std::string& parentBranchName, const std::string& forkCommitId);
+    bool checkoutBranch(const std::string& branchName);
+};
+
+#endif

@@ -150,8 +150,12 @@
     <ClCompile Include="..\Core\TrackedFile.cpp" />
     <ClCompile Include="..\DataStructures\BranchTree.cpp" />
     <ClCompile Include="..\DataStructures\MyPriorityQueue.cpp" />
+    <ClCompile Include="..\Services\RepositoryService.cpp" />
     <ClCompile Include="..\Storage\FileManager.cpp" />
     <ClCompile Include="..\Storage\RepositoryStorage.cpp" />
+    <ClCompile Include="..\test\RepositoryStorageTest.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="MyGit.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
     </ClCompile>
@@ -161,6 +165,7 @@
     <ClInclude Include="..\Core\Branch.h" />
     <ClInclude Include="..\Core\Commit.h" />
     <ClInclude Include="..\Core\Conflict.h" />
+    <ClInclude Include="..\Core\IRepositoryDataSource.h" />
     <ClInclude Include="..\Core\MergeState.h" />
     <ClInclude Include="..\Core\RefTable.h" />
     <ClInclude Include="..\Core\Repository.h" />
@@ -173,6 +178,7 @@
     <ClInclude Include="..\DataStructures\MyHashMap.h" />
     <ClInclude Include="..\DataStructures\MyLinkedList.h" />
     <ClInclude Include="..\DataStructures\MyPriorityQueue.h" />
+    <ClInclude Include="..\Services\RepositoryService.h" />
     <ClInclude Include="..\Storage\FileManager.h" />
     <ClInclude Include="..\Storage\RepositoryStorage.h" />
   </ItemGroup>

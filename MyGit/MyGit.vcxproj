@@ -151,6 +151,7 @@
     <ClCompile Include="..\Core\TrackedFile.cpp" />
     <ClCompile Include="..\DataStructures\BranchTree.cpp" />
     <ClCompile Include="..\DataStructures\MyPriorityQueue.cpp" />
+    <ClCompile Include="..\Services\ConfigService.cpp" />
     <ClCompile Include="..\Services\RepositoryService.cpp" />
     <ClCompile Include="..\Storage\ConfigStorage.cpp" />
     <ClCompile Include="..\Storage\FileManager.cpp" />
@@ -168,6 +169,7 @@
     <ClInclude Include="..\Core\Commit.h" />
     <ClInclude Include="..\Core\Config.h" />
     <ClInclude Include="..\Core\Conflict.h" />
+    <ClInclude Include="..\Core\IConfigDataSource.h" />
     <ClInclude Include="..\Core\IRepositoryDataSource.h" />
     <ClInclude Include="..\Core\MergeState.h" />
     <ClInclude Include="..\Core\RefTable.h" />
@@ -181,6 +183,7 @@
     <ClInclude Include="..\DataStructures\MyHashMap.h" />
     <ClInclude Include="..\DataStructures\MyLinkedList.h" />
     <ClInclude Include="..\DataStructures\MyPriorityQueue.h" />
+    <ClInclude Include="..\Services\ConfigService.h" />
     <ClInclude Include="..\Services\RepositoryService.h" />
     <ClInclude Include="..\Storage\ConfigStorage.h" />
     <ClInclude Include="..\Storage\FileManager.h" />

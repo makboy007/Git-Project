@@ -52,6 +52,10 @@ public:
     bool isEmpty() const;
 
     void clear();
+
+    AVLTree<string, StagingEntry>& getEntries();
+
+    const AVLTree<string, StagingEntry>& getEntries() const;
 };
 
 #endif

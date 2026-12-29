@@ -54,3 +54,13 @@ bool StagingArea::isEmpty() const {
 void StagingArea::clear() {
     stagedFiles.clear();
 }
+
+AVLTree<string, StagingEntry>&
+StagingArea::getEntries() {
+    return stagedFiles;
+}
+
+const AVLTree<string, StagingEntry>&
+StagingArea::getEntries() const {
+    return stagedFiles;
+}

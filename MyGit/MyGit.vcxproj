@@ -153,6 +153,7 @@
     <ClCompile Include="..\DataStructures\MyPriorityQueue.cpp" />
     <ClCompile Include="..\Services\ConfigService.cpp" />
     <ClCompile Include="..\Services\RepositoryService.cpp" />
+    <ClCompile Include="..\Services\WorkspaceService.cpp" />
     <ClCompile Include="..\Storage\ConfigStorage.cpp" />
     <ClCompile Include="..\Storage\FileManager.cpp" />
     <ClCompile Include="..\Storage\RepositoryStorage.cpp" />
@@ -186,6 +187,7 @@
     <ClInclude Include="..\DataStructures\MyPriorityQueue.h" />
     <ClInclude Include="..\Services\ConfigService.h" />
     <ClInclude Include="..\Services\RepositoryService.h" />
+    <ClInclude Include="..\Services\WorkspaceService.h" />
     <ClInclude Include="..\Storage\ConfigStorage.h" />
     <ClInclude Include="..\Storage\FileManager.h" />
     <ClInclude Include="..\Storage\RepositoryStorage.h" />

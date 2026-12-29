@@ -62,6 +62,23 @@ bool RepositoryStorage::isValidIdentifier(
 }
 
 
+bool RepositoryStorage::isValidRelativeFilePath(const string& path) const {
+    if (path.empty()) return false;
+
+    fs::path filePath(path);
+    if (filePath.is_absolute() || filePath.has_root_name() ||
+        filePath.has_root_directory()) return false;
+
+    for (const fs::path& part : filePath) {
+        if (part.empty() || part == "." || part == "..") return false;
+    }
+
+    // The repository's private directory must never be addressable as a file.
+    if (*filePath.begin() == ".mygit") return false;
+    return true;
+}
+
+
 // --------------------------------------------------
 // Initialize Repository
 // --------------------------------------------------
@@ -208,13 +225,11 @@ bool RepositoryStorage::saveCommit(
     string commitDirectory =
         getCommitDirectory(commitId);
 
-    if (FileManager::exists(commitDirectory)) {
+    if (FileManager::isFile(commitDirectory + "/metadata")) {
         return false;
     }
 
-    if (!FileManager::createDirectories(
-        commitDirectory + "/files"
-    )) {
+    if (!FileManager::createDirectories(commitDirectory + "/files")) {
         return false;
     }
 
@@ -266,6 +281,75 @@ bool RepositoryStorage::saveCommit(
     }
 
     return true;
+}
+
+
+// --------------------------------------------------
+// Physical file contents
+// --------------------------------------------------
+
+bool RepositoryStorage::saveFileContent(
+    const string& commitId,
+    const string& relativePath,
+    const string& content
+) const {
+    if (!isInitialized() || !isValidIdentifier(commitId) ||
+        !isValidRelativeFilePath(relativePath) || commitExists(commitId)) {
+        return false;
+    }
+
+    fs::path destination = fs::path(getCommitDirectory(commitId)) /
+        "files" / fs::path(relativePath);
+
+    try {
+        fs::path base = fs::absolute(
+            fs::path(getCommitDirectory(commitId)) / "files").lexically_normal();
+        fs::path normalized = fs::absolute(destination).lexically_normal();
+        fs::path relative = normalized.lexically_relative(base);
+        if (relative.empty() || relative.is_absolute()) return false;
+        for (const fs::path& part : relative) if (part == "..") return false;
+
+        if (!FileManager::createDirectories(destination.parent_path().string()))
+            return false;
+        return FileManager::writeFile(destination.string(), content);
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+}
+
+bool RepositoryStorage::loadFileContent(
+    const string& commitId,
+    const string& relativePath,
+    string& content
+) const {
+    content.clear();
+    if (!isInitialized() || !isValidIdentifier(commitId) ||
+        !isValidRelativeFilePath(relativePath) || !commitExists(commitId)) {
+        return false;
+    }
+
+    fs::path source = fs::path(getCommitDirectory(commitId)) /
+        "files" / fs::path(relativePath);
+    try {
+        fs::path base = fs::absolute(
+            fs::path(getCommitDirectory(commitId)) / "files").lexically_normal();
+        fs::path normalized = fs::absolute(source).lexically_normal();
+        fs::path relative = normalized.lexically_relative(base);
+        if (relative.empty() || relative.is_absolute()) return false;
+        for (const fs::path& part : relative) if (part == "..") return false;
+        return FileManager::readFile(source.string(), content);
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+}
+
+bool RepositoryStorage::removeCommitData(const string& commitId) const {
+    if (!isInitialized() || !isValidIdentifier(commitId)) return false;
+    string directory = getCommitDirectory(commitId);
+    if (!FileManager::isDirectory(directory)) return true;
+    return FileManager::removeDirectory(directory);
 }
 
 

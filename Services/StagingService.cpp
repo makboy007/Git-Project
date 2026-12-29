@@ -255,3 +255,23 @@ bool StagingService::hasStagedChanges() const {
 
     return !repository.getStagingArea().isEmpty();
 }
+
+
+// --------------------------------------------------
+// Read staged file content
+// --------------------------------------------------
+
+bool StagingService::readStagedFileContent(
+    const std::string& relativePath,
+    std::string& content
+) const {
+    content.clear();
+    if (!isValidRelativePath(relativePath)) return false;
+
+    StagingEntry entry;
+    if (!repository.getStagingArea().getEntry(relativePath, entry) ||
+        entry.changeType == ChangeType::DELETED) return false;
+
+    fs::path fullPath = fs::path(workspacePath) / fs::path(relativePath);
+    return FileManager::readFile(fullPath.string(), content);
+}

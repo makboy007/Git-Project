@@ -81,6 +81,10 @@ public:
 
     // بررسی وجود تغییرات Stage شده
     bool hasStagedChanges() const;
+
+    // Read the current working-copy content of a staged, non-deleted file.
+    bool readStagedFileContent(const std::string& relativePath,
+        std::string& content) const;
 };
 
 #endif

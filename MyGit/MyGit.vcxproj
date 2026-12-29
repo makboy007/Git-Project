@@ -154,6 +154,7 @@
     <ClCompile Include="..\Services\CommitService.cpp" />
     <ClCompile Include="..\Services\ConfigService.cpp" />
     <ClCompile Include="..\Services\RepositoryService.cpp" />
+    <ClCompile Include="..\Services\RestoreService.cpp" />
     <ClCompile Include="..\Services\StagingService.cpp" />
     <ClCompile Include="..\Services\WorkspaceService.cpp" />
     <ClCompile Include="..\Storage\ConfigStorage.cpp" />
@@ -190,6 +191,7 @@
     <ClInclude Include="..\Services\CommitService.h" />
     <ClInclude Include="..\Services\ConfigService.h" />
     <ClInclude Include="..\Services\RepositoryService.h" />
+    <ClInclude Include="..\Services\RestoreService.h" />
     <ClInclude Include="..\Services\StagingService.h" />
     <ClInclude Include="..\Services\WorkspaceService.h" />
     <ClInclude Include="..\Storage\ConfigStorage.h" />

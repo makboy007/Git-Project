@@ -114,13 +114,29 @@ bool RepositoryService::persistCommit(Commit* commit, const std::string& branchN
     std::string oldHead;
     if (!repository.getHeadCommitId(branchName, oldHead) ||
         commit->getParentCommitId() != oldHead) return false;
-    if (!dataSource.saveCommit(*commit)) return false;
-    if (!dataSource.updateBranchHead(branchName, commit->getId())) return false;
+    if (!dataSource.saveCommit(*commit)) {
+        dataSource.removeCommitData(commit->getId());
+        return false;
+    }
+    if (!dataSource.updateBranchHead(branchName, commit->getId())) {
+        dataSource.removeCommitData(commit->getId());
+        return false;
+    }
     if (!repository.addCommit(commit, branchName)) {
         dataSource.updateBranchHead(branchName, oldHead);
+        dataSource.removeCommitData(commit->getId());
         return false;
     }
     return true;
+}
+
+bool RepositoryService::saveFileContent(const std::string& commitId,
+    const std::string& relativePath, const std::string& content) const {
+    return dataSource.saveFileContent(commitId, relativePath, content);
+}
+
+bool RepositoryService::removeCommitData(const std::string& commitId) const {
+    return dataSource.removeCommitData(commitId);
 }
 
 bool RepositoryService::createBranch(const std::string& name,

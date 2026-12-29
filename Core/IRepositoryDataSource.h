@@ -24,6 +24,13 @@ public:
 
     virtual bool commitExists(const std::string& commitId) const = 0;
     virtual bool saveCommit(const Commit& commit) const = 0;
+
+    // Store/read the physical content of a file owned by a commit.
+    virtual bool saveFileContent(const std::string& commitId,
+        const std::string& relativePath, const std::string& content) const = 0;
+    virtual bool loadFileContent(const std::string& commitId,
+        const std::string& relativePath, std::string& content) const = 0;
+    virtual bool removeCommitData(const std::string& commitId) const = 0;
     virtual bool saveBranch(const std::string& branchName,
         const std::string& headCommitId,
         const std::string& parentBranchName = "",

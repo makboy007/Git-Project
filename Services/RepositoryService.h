@@ -20,6 +20,9 @@ public:
     bool initialize(const std::string& initialBranchName);
     bool load();
     bool persistCommit(Commit* commit, const std::string& branchName);
+    bool saveFileContent(const std::string& commitId,
+        const std::string& relativePath, const std::string& content) const;
+    bool removeCommitData(const std::string& commitId) const;
     bool createBranch(const std::string& branchName,
         const std::string& parentBranchName, const std::string& forkCommitId);
     bool checkoutBranch(const std::string& branchName);

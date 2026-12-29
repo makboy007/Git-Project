@@ -24,6 +24,7 @@ private:
 
     // بررسی معتبر بودن شناسه یا نام شاخه
     bool isValidIdentifier(const string& id) const;
+    bool isValidRelativeFilePath(const string& path) const;
 
 
 public:
@@ -92,6 +93,12 @@ public:
 
     // ذخیره اطلاعات کامیت
     bool saveCommit(const Commit& commit) const override;
+
+    bool saveFileContent(const string& commitId,
+        const string& relativePath, const string& content) const override;
+    bool loadFileContent(const string& commitId,
+        const string& relativePath, string& content) const override;
+    bool removeCommitData(const string& commitId) const override;
 
     // بررسی وجود کامیت
     bool commitExists(const string& commitId) const;

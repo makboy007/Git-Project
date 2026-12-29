@@ -106,8 +106,16 @@ bool CommitService::createCommit(
     // 7. Apply staged changes
     for (int i = 0; i < stagedFiles.size(); i++) {
 
-        StagedFileStatus stagedFile =
-            stagedFiles.get(i);
+        StagedFileStatus stagedFile = stagedFiles.get(i);
+
+        if (stagedFile.changeType != ChangeType::DELETED) {
+            std::string currentContent;
+            if (!stagingService.readStagedFileContent(
+                    stagedFile.path, currentContent) ||
+                Hasher::hashBlob(currentContent) != stagedFile.contentHash) {
+                return false;
+            }
+        }
 
         switch (stagedFile.changeType) {
 
@@ -148,6 +156,21 @@ bool CommitService::createCommit(
 
     if (commitId.empty()) {
         return false;
+    }
+
+    // Store physical content only for added/modified files. Unchanged files
+    // already point directly to the commit that owns their physical copy.
+    for (int i = 0; i < stagedFiles.size(); ++i) {
+        StagedFileStatus stagedFile = stagedFiles.get(i);
+        if (stagedFile.changeType == ChangeType::DELETED) continue;
+
+        std::string content;
+        if (!stagingService.readStagedFileContent(stagedFile.path, content) ||
+            Hasher::hashBlob(content) != stagedFile.contentHash ||
+            !repositoryService.saveFileContent(commitId, stagedFile.path, content)) {
+            repositoryService.removeCommitData(commitId);
+            return false;
+        }
     }
 
     // 9. Create final Commit with generated ID

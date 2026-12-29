@@ -151,6 +151,7 @@
     <ClCompile Include="..\Core\TrackedFile.cpp" />
     <ClCompile Include="..\DataStructures\BranchTree.cpp" />
     <ClCompile Include="..\DataStructures\MyPriorityQueue.cpp" />
+    <ClCompile Include="..\Services\CommitService.cpp" />
     <ClCompile Include="..\Services\ConfigService.cpp" />
     <ClCompile Include="..\Services\RepositoryService.cpp" />
     <ClCompile Include="..\Services\StagingService.cpp" />
@@ -186,6 +187,7 @@
     <ClInclude Include="..\DataStructures\MyHashMap.h" />
     <ClInclude Include="..\DataStructures\MyLinkedList.h" />
     <ClInclude Include="..\DataStructures\MyPriorityQueue.h" />
+    <ClInclude Include="..\Services\CommitService.h" />
     <ClInclude Include="..\Services\ConfigService.h" />
     <ClInclude Include="..\Services\RepositoryService.h" />
     <ClInclude Include="..\Services\StagingService.h" />

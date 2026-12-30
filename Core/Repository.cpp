@@ -202,3 +202,43 @@ StagingArea& Repository::getStagingArea() {
 const StagingArea& Repository::getStagingArea() const {
     return stagingArea;
 }
+
+
+int Repository::getBranchCommitCount(
+    const string& branchName
+) const {
+    return branches.getCommitCount(branchName);
+}
+
+bool Repository::copyBranchCommitHistory(
+    const string& branchName,
+    string* output,
+    int outputCapacity
+) const {
+    return branches.copyCommitHistory(
+        branchName,
+        output,
+        outputCapacity
+    );
+}
+
+bool Repository::getBranchParent(
+    const string& branchName,
+    string& parentName
+) const {
+    return branches.getParent(branchName, parentName);
+}
+
+bool Repository::getBranchForkCommitId(
+    const string& branchName,
+    string& forkCommitId
+) const {
+    return branches.getForkCommitId(
+        branchName,
+        forkCommitId
+    );
+}
+
+void Repository::copyAllCommits(Commit** output) const {
+    commits.copyInOrder(output);
+}

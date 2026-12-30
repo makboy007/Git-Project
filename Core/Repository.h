@@ -69,6 +69,31 @@ public:
 
     StagingArea& getStagingArea();
     const StagingArea& getStagingArea() const;
+
+    // دریافت تعداد کامیت‌های اختصاصی یک شاخه
+    int getBranchCommitCount(const string& branchName) const;
+
+    // کپی تاریخچه اختصاصی شاخه از جدید به قدیم
+    bool copyBranchCommitHistory(
+        const string& branchName,
+        string* output,
+        int outputCapacity
+    ) const;
+
+    // دریافت شاخه والد
+    bool getBranchParent(
+        const string& branchName,
+        string& parentName
+    ) const;
+
+    // دریافت شناسه کامیت نقطه انشعاب
+    bool getBranchForkCommitId(
+        const string& branchName,
+        string& forkCommitId
+    ) const;
+
+    // کپی تمام اشاره‌گرهای کامیت‌های مخزن
+    void copyAllCommits(Commit** output) const;
 };
 
 #endif

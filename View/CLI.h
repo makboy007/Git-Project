@@ -4,13 +4,24 @@
 
 #include "../Services/ConfigService.h"
 #include "../Services/RepositoryService.h"
+#include "../Services/WorkspaceService.h"
+#include "../Services/StagingService.h"
+#include "../Services/CommitService.h"
+#include "../Services/RestoreService.h"
 
 #include <string>
 
 class CLI {
+
 private:
+
     ConfigService& configService;
     RepositoryService& repositoryService;
+
+    WorkspaceService& workspaceService;
+    StagingService& stagingService;
+    CommitService& commitService;
+    RestoreService& restoreService;
 
     bool repositoryReady;
 
@@ -21,14 +32,23 @@ private:
         int& tokenCount
     ) const;
 
-    bool executeCommand(const std::string& command);
+    bool executeCommand(
+        const std::string& command
+    );
 
     void showHelp() const;
 
+    void showStatus() const;
+
 public:
+
     CLI(
         ConfigService& configService,
-        RepositoryService& repositoryService
+        RepositoryService& repositoryService,
+        WorkspaceService& workspaceService,
+        StagingService& stagingService,
+        CommitService& commitService,
+        RestoreService& restoreService
     );
 
     void run();

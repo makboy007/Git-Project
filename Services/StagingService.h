@@ -85,6 +85,17 @@ public:
     // Read the current working-copy content of a staged, non-deleted file.
     bool readStagedFileContent(const std::string& relativePath,
         std::string& content) const;
+
+
+    // حذف فایل از Working Area و ثبت حذف آن در Staging
+    bool removeTrackedFile(
+        const std::string& relativePath
+    );
+
+    // دریافت فهرست فایل‌های تحت رهگیری
+    bool getTrackedFiles(
+        MyArrayList<std::string>& results
+    ) const;
 };
 
 #endif

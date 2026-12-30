@@ -5,12 +5,25 @@
 
 CLI::CLI(
     ConfigService& configService,
-    RepositoryService& repositoryService
+    RepositoryService& repositoryService,
+    WorkspaceService& workspaceService,
+    StagingService& stagingService,
+    CommitService& commitService,
+    RestoreService& restoreService
 )
     : configService(configService),
     repositoryService(repositoryService),
+    workspaceService(workspaceService),
+    stagingService(stagingService),
+    commitService(commitService),
+    restoreService(restoreService),
     repositoryReady(false) {
 }
+
+
+// --------------------------------------------------
+// Tokenize
+// --------------------------------------------------
 
 bool CLI::tokenize(
     const std::string& command,
@@ -35,7 +48,6 @@ bool CLI::tokenize(
         else if (ch == ' ' || ch == '\t') {
 
             if (insideQuotes) {
-
                 currentToken += ch;
             }
             else if (tokenStarted) {
@@ -57,12 +69,10 @@ bool CLI::tokenize(
         }
     }
 
-    // Check whether quotation marks are properly closed.
     if (insideQuotes) {
         return false;
     }
 
-    // Store the last token.
     if (tokenStarted) {
 
         if (tokenCount >= maxTokens) {
@@ -74,6 +84,11 @@ bool CLI::tokenize(
 
     return true;
 }
+
+
+// --------------------------------------------------
+// Help
+// --------------------------------------------------
 
 void CLI::showHelp() const {
 
@@ -87,36 +102,155 @@ void CLI::showHelp() const {
     std::cout << "    Exit the program.\n\n";
 
     std::cout << "git init\n";
-    std::cout << "    Initialize a new repository.\n\n";
+    std::cout << "    Initialize a repository.\n\n";
 
     std::cout << "git register <name> <email>\n";
-    std::cout << "    Register repository author information.\n\n";
+    std::cout << "    Register repository author.\n\n";
+
+    std::cout << "git status\n";
+    std::cout << "    Show workspace changes.\n\n";
+
+    std::cout << "git add <file>\n";
+    std::cout << "    Stage a file.\n\n";
+
+    std::cout << "git add .\n";
+    std::cout << "    Stage all workspace changes.\n\n";
+
+    std::cout << "git rm <file>\n";
+    std::cout << "    Remove a tracked file.\n\n";
+
+    std::cout << "git ls-files\n";
+    std::cout << "    List all tracked files.\n\n";
+
+    std::cout << "git commit -m \"message\"\n";
+    std::cout << "    Create a new commit.\n\n";
+
+    std::cout << "git restore <file>\n";
+    std::cout << "    Restore a file in workspace.\n\n";
+
+    std::cout << "git restore --staged <file>\n";
+    std::cout << "    Remove a file from staging.\n\n";
 
     std::cout << "===================================\n\n";
 }
 
-bool CLI::executeCommand(const std::string& command) {
 
-    std::string tokens[4];
+// --------------------------------------------------
+// Status
+// --------------------------------------------------
+
+void CLI::showStatus() const {
+
+    MyArrayList<WorkspaceFileStatus> files;
+
+    if (!workspaceService.getChangedFiles(files)) {
+
+        std::cout << "Error: Failed to scan workspace.\n";
+        return;
+    }
+
+    MyArrayList<StagedFileStatus> stagedFiles;
+
+    if (!stagingService.getStagedFiles(stagedFiles)) {
+
+        std::cout << "Error: Failed to read staging area.\n";
+        return;
+    }
+
+    std::cout << "\nChanges in Working Area:\n";
+
+    if (files.size() == 0) {
+        std::cout << "  No changes.\n";
+    }
+
+    for (int i = 0; i < files.size(); i++) {
+
+        WorkspaceFileStatus file = files.get(i);
+
+        std::cout << "  ";
+
+        switch (file.changeType) {
+
+        case WorkspaceChangeType::UNTRACKED:
+            std::cout << "[UNTRACKED] ";
+            break;
+
+        case WorkspaceChangeType::MODIFIED:
+            std::cout << "[MODIFIED]  ";
+            break;
+
+        case WorkspaceChangeType::DELETED:
+            std::cout << "[DELETED]   ";
+            break;
+        }
+
+        std::cout << file.path << "\n";
+    }
+
+    std::cout << "\nChanges in Staging Area:\n";
+
+    if (stagedFiles.size() == 0) {
+        std::cout << "  No staged changes.\n";
+    }
+
+    for (int i = 0; i < stagedFiles.size(); i++) {
+
+        StagedFileStatus file = stagedFiles.get(i);
+
+        std::cout << "  ";
+
+        switch (file.changeType) {
+
+        case ChangeType::ADDED:
+            std::cout << "[ADDED]     ";
+            break;
+
+        case ChangeType::MODIFIED:
+            std::cout << "[MODIFIED]  ";
+            break;
+
+        case ChangeType::DELETED:
+            std::cout << "[DELETED]   ";
+            break;
+        }
+
+        std::cout << file.path << "\n";
+    }
+
+    std::cout << "\n";
+}
+
+
+// --------------------------------------------------
+// Execute Command
+// --------------------------------------------------
+
+bool CLI::executeCommand(
+    const std::string& command
+) {
+
+    std::string tokens[5];
     int tokenCount = 0;
 
-    // Split the command into tokens.
-    if (!tokenize(command, tokens, 4, tokenCount)) {
+    if (!tokenize(
+        command,
+        tokens,
+        5,
+        tokenCount
+    )) {
 
         std::cout << "Error: Invalid command syntax.\n";
         return true;
     }
 
-    // Ignore empty commands.
     if (tokenCount == 0) {
         return true;
     }
 
-    // General command: help
+    // دستور help
     if (tokens[0] == "help") {
 
         if (tokenCount != 1) {
-
             std::cout << "Error: Invalid help command.\n";
             return true;
         }
@@ -125,11 +259,10 @@ bool CLI::executeCommand(const std::string& command) {
         return true;
     }
 
-    // General command: exit
+    // دستور exit
     if (tokens[0] == "exit") {
 
         if (tokenCount != 1) {
-
             std::cout << "Error: Invalid exit command.\n";
             return true;
         }
@@ -137,13 +270,9 @@ bool CLI::executeCommand(const std::string& command) {
         return false;
     }
 
-    // Repository commands must start with "git".
     if (tokens[0] != "git") {
 
-        std::cout
-            << "Error: Unknown command. "
-            << "Type 'help' for available commands.\n";
-
+        std::cout << "Error: Unknown command.\n";
         return true;
     }
 
@@ -153,18 +282,16 @@ bool CLI::executeCommand(const std::string& command) {
         return true;
     }
 
-    // git init
+    // دستور git init
     if (tokens[1] == "init") {
 
         if (tokenCount != 2) {
-
-            std::cout << "Error: Usage: git init\n";
+            std::cout << "Usage: git init\n";
             return true;
         }
 
         if (repositoryReady) {
-
-            std::cout << "Error: Repository is already initialized.\n";
+            std::cout << "Error: Repository already initialized.\n";
             return true;
         }
 
@@ -176,15 +303,12 @@ bool CLI::executeCommand(const std::string& command) {
                 << "Initialized empty repository on branch main.\n";
         }
         else {
-
-            std::cout
-                << "Error: Repository initialization failed.\n";
+            std::cout << "Error: Repository initialization failed.\n";
         }
 
         return true;
     }
 
-    // Other git commands require an initialized repository.
     if (!repositoryReady) {
 
         std::cout
@@ -194,31 +318,204 @@ bool CLI::executeCommand(const std::string& command) {
         return true;
     }
 
-    // git register <name> <email>
+    // دستور git register
     if (tokens[1] == "register") {
 
         if (tokenCount != 4) {
-
             std::cout
-                << "Error: Usage: git register <name> <email>\n";
-
+                << "Usage: git register <name> <email>\n";
             return true;
         }
 
         if (configService.registerUser(tokens[2], tokens[3])) {
 
-            std::cout
-                << "Author successfully registered:\n"
-                << tokens[2]
-                << " <"
-                << tokens[3]
-                << ">\n";
+            std::cout << "Author successfully registered.\n";
+        }
+        else {
+            std::cout << "Error: Registration failed.\n";
+        }
+
+        return true;
+    }
+
+    // دستور git status
+    if (tokens[1] == "status") {
+
+        if (tokenCount != 2) {
+            std::cout << "Usage: git status\n";
+            return true;
+        }
+
+        showStatus();
+        return true;
+    }
+
+    // دستور git add
+    if (tokens[1] == "add") {
+
+        if (tokenCount != 3) {
+            std::cout << "Usage: git add <file> OR git add .\n";
+            return true;
+        }
+
+        bool success = false;
+
+        if (tokens[2] == ".") {
+            success = stagingService.addAll();
+        }
+        else {
+            success = stagingService.addFile(tokens[2]);
+        }
+
+        if (success) {
+            std::cout << "Changes successfully staged.\n";
+        }
+        else {
+            std::cout << "Error: Failed to stage changes.\n";
+        }
+
+        return true;
+    }
+
+    // دستور git rm
+    if (tokens[1] == "rm") {
+
+        if (tokenCount != 3) {
+            std::cout << "Usage: git rm <file>\n";
+            return true;
+        }
+
+        if (stagingService.removeTrackedFile(tokens[2])) {
+
+            std::cout << "File removed successfully.\n";
         }
         else {
 
             std::cout
-                << "Error: Failed to register author information.\n";
+                << "Error: Failed to remove file. "
+                << "The file may not be tracked or may not exist.\n";
         }
+
+        return true;
+    }
+
+    // دستور git ls-files
+    if (tokens[1] == "ls-files") {
+
+        if (tokenCount != 2) {
+            std::cout << "Usage: git ls-files\n";
+            return true;
+        }
+
+        MyArrayList<std::string> files;
+
+        if (!stagingService.getTrackedFiles(files)) {
+
+            std::cout
+                << "Error: Failed to retrieve tracked files.\n";
+
+            return true;
+        }
+
+        std::cout << "\nTracked files:\n";
+
+        if (files.size() == 0) {
+            std::cout << "  No tracked files.\n";
+        }
+
+        for (int i = 0; i < files.size(); i++) {
+            std::cout << "  " << files.get(i) << "\n";
+        }
+
+        std::cout << "\n";
+
+        return true;
+    }
+
+    // دستور git commit -m "message"
+    if (tokens[1] == "commit") {
+
+        if (tokenCount != 4 || tokens[2] != "-m") {
+
+            std::cout
+                << "Usage: git commit -m \"message\"\n";
+
+            return true;
+        }
+
+        if (!configService.hasRegisteredUser()) {
+
+            std::cout
+                << "Error: Register author information first.\n";
+
+            return true;
+        }
+
+        std::string commitId;
+
+        if (commitService.createCommit(
+            tokens[3],
+            configService.getAuthorName(),
+            configService.getAuthorEmail(),
+            commitId
+        )) {
+
+            std::cout
+                << "Commit created successfully.\n"
+                << "Commit ID: "
+                << commitId
+                << "\n";
+        }
+        else {
+
+            std::cout
+                << "Error: Commit creation failed.\n";
+        }
+
+        return true;
+    }
+
+    // دستور git restore
+    if (tokens[1] == "restore") {
+
+        // دستور git restore --staged <file>
+        if (tokenCount == 4 &&
+            tokens[2] == "--staged") {
+
+            if (restoreService.restoreStagedFile(tokens[3])) {
+
+                std::cout
+                    << "File removed from staging successfully.\n";
+            }
+            else {
+
+                std::cout
+                    << "Error: Failed to restore staged file.\n";
+            }
+
+            return true;
+        }
+
+        // دستور git restore <file>
+        if (tokenCount == 3) {
+
+            if (restoreService.restoreFile(tokens[2])) {
+
+                std::cout
+                    << "File restored successfully.\n";
+            }
+            else {
+
+                std::cout
+                    << "Error: File restoration failed.\n";
+            }
+
+            return true;
+        }
+
+        std::cout
+            << "Usage: git restore <file>\n"
+            << "   or: git restore --staged <file>\n";
 
         return true;
     }
@@ -230,12 +527,15 @@ bool CLI::executeCommand(const std::string& command) {
     return true;
 }
 
+
+// --------------------------------------------------
+// Run
+// --------------------------------------------------
+
 void CLI::run() {
 
-    // Check whether a repository already exists.
     repositoryReady = repositoryService.load();
 
-    // Load saved author information.
     configService.loadConfig();
 
     std::cout << "\n";

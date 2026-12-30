@@ -5,6 +5,8 @@
 
 #include <filesystem>
 
+#include "../Storage/FileManager.h"
+
 namespace fs = std::filesystem;
 
 StagingService::StagingService(
@@ -274,4 +276,132 @@ bool StagingService::readStagedFileContent(
 
     fs::path fullPath = fs::path(workspacePath) / fs::path(relativePath);
     return FileManager::readFile(fullPath.string(), content);
+}
+
+// --------------------------------------------------
+// Remove tracked file from Workspace and Stage deletion
+// --------------------------------------------------
+
+bool StagingService::removeTrackedFile(
+    const std::string& relativePath
+) {
+
+    if (!isValidRelativePath(relativePath)) {
+        return false;
+    }
+
+    Commit* currentCommit =
+        repository.getCurrentCommit();
+
+    StagingEntry stagedEntry;
+    bool isStaged =
+        repository.getStagingArea().getEntry(
+            relativePath,
+            stagedEntry
+        );
+
+    bool isTracked =
+        currentCommit != nullptr &&
+        currentCommit->hasFile(relativePath);
+
+    // فایل باید در آخرین Commit یا در Staging وجود داشته باشد.
+    if (!isTracked &&
+        (!isStaged ||
+            stagedEntry.changeType != ChangeType::ADDED)) {
+        return false;
+    }
+
+    // فایل حذف‌شده یا فایلی که دیگر در Workspace نیست،
+    // قابل حذف مجدد نیست.
+    if (isStaged &&
+        stagedEntry.changeType == ChangeType::DELETED) {
+        return false;
+    }
+
+    std::filesystem::path fullPath =
+        std::filesystem::path(workspacePath) /
+        std::filesystem::path(relativePath);
+
+    if (!FileManager::isFile(fullPath.string())) {
+        return false;
+    }
+
+    // ابتدا فایل فیزیکی حذف می‌شود.
+    if (!FileManager::removeFile(fullPath.string())) {
+        return false;
+    }
+
+    // اگر فایل جدید بوده و هنوز Commit نشده،
+    // فقط از Staging حذف می‌شود.
+    if (!isTracked) {
+        return removeFile(relativePath);
+    }
+
+    // اگر فایل در آخرین Commit وجود داشته،
+    // حذف آن در Staging ثبت می‌شود.
+    return stageDeletedFile(relativePath);
+}
+
+
+// --------------------------------------------------
+// Get tracked files
+// --------------------------------------------------
+
+bool StagingService::getTrackedFiles(
+    MyArrayList<std::string>& results
+) const {
+
+    results.clear();
+
+    Commit* currentCommit =
+        repository.getCurrentCommit();
+
+    // ابتدا فایل‌های آخرین Commit را اضافه می‌کنیم.
+    if (currentCommit != nullptr) {
+
+        int count = currentCommit->getFileCount();
+
+        if (count > 0) {
+
+            std::string* keys = new std::string[count];
+
+            currentCommit->getFiles().copyInOrder(
+                keys,
+                nullptr
+            );
+
+            for (int i = 0; i < count; i++) {
+                results.add(keys[i]);
+            }
+
+            delete[] keys;
+        }
+    }
+
+    // سپس فایل‌های Staging را بررسی می‌کنیم.
+    MyArrayList<StagedFileStatus> stagedFiles;
+
+    if (!getStagedFiles(stagedFiles)) {
+        results.clear();
+        return false;
+    }
+
+    for (int i = 0; i < stagedFiles.size(); i++) {
+
+        StagedFileStatus file =
+            stagedFiles.get(i);
+
+        // فایل‌هایی که حذفشان Stage شده نباید نمایش داده شوند.
+        if (file.changeType == ChangeType::DELETED) {
+            results.remove(file.path);
+            continue;
+        }
+
+        // فایل‌های جدید Stage شده نیز باید نمایش داده شوند.
+        if (!results.contains(file.path)) {
+            results.add(file.path);
+        }
+    }
+
+    return true;
 }

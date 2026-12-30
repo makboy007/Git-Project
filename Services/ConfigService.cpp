@@ -25,3 +25,12 @@ bool ConfigService::loadConfig() {
 bool ConfigService::hasRegisteredUser() const {
     return config.hasAuthor();
 }
+
+
+const std::string& ConfigService::getAuthorName() const {
+    return config.getAuthorName();
+}
+
+const std::string& ConfigService::getAuthorEmail() const {
+    return config.getAuthorEmail();
+}

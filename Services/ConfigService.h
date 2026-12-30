@@ -11,7 +11,9 @@ private:
     Config& config;
     IConfigDataSource& dataSource;
 
+
 public:
+
     ConfigService(
         Config& config,
         IConfigDataSource& dataSource
@@ -25,6 +27,11 @@ public:
     bool loadConfig();
 
     bool hasRegisteredUser() const;
+
+    const std::string& getAuthorName() const;
+
+    const std::string& getAuthorEmail() const;
+
 };
 
 #endif

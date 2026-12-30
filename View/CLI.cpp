@@ -9,7 +9,8 @@ CLI::CLI(
     WorkspaceService& workspaceService,
     StagingService& stagingService,
     CommitService& commitService,
-    RestoreService& restoreService
+    RestoreService& restoreService,
+    HistoryService& historyService
 )
     : configService(configService),
     repositoryService(repositoryService),
@@ -17,6 +18,7 @@ CLI::CLI(
     stagingService(stagingService),
     commitService(commitService),
     restoreService(restoreService),
+    historyService(historyService),
     repositoryReady(false) {
 }
 
@@ -130,6 +132,15 @@ void CLI::showHelp() const {
 
     std::cout << "git restore --staged <file>\n";
     std::cout << "    Remove a file from staging.\n\n";
+
+    std::cout << "git log\n";
+    std::cout << "    Show commit history.\n\n";
+
+    std::cout << "git show <commitId>\n";
+    std::cout << "    Show commit details.\n\n";
+
+    std::cout << "git search \"keyword\"\n";
+    std::cout << "    Search commit messages.\n\n";
 
     std::cout << "===================================\n\n";
 }
@@ -328,7 +339,6 @@ bool CLI::executeCommand(
         }
 
         if (configService.registerUser(tokens[2], tokens[3])) {
-
             std::cout << "Author successfully registered.\n";
         }
         else {
@@ -386,14 +396,10 @@ bool CLI::executeCommand(
         }
 
         if (stagingService.removeTrackedFile(tokens[2])) {
-
             std::cout << "File removed successfully.\n";
         }
         else {
-
-            std::cout
-                << "Error: Failed to remove file. "
-                << "The file may not be tracked or may not exist.\n";
+            std::cout << "Error: Failed to remove file.\n";
         }
 
         return true;
@@ -410,10 +416,7 @@ bool CLI::executeCommand(
         MyArrayList<std::string> files;
 
         if (!stagingService.getTrackedFiles(files)) {
-
-            std::cout
-                << "Error: Failed to retrieve tracked files.\n";
-
+            std::cout << "Error: Failed to retrieve tracked files.\n";
             return true;
         }
 
@@ -432,22 +435,16 @@ bool CLI::executeCommand(
         return true;
     }
 
-    // دستور git commit -m "message"
+    // دستور git commit
     if (tokens[1] == "commit") {
 
         if (tokenCount != 4 || tokens[2] != "-m") {
-
-            std::cout
-                << "Usage: git commit -m \"message\"\n";
-
+            std::cout << "Usage: git commit -m \"message\"\n";
             return true;
         }
 
         if (!configService.hasRegisteredUser()) {
-
-            std::cout
-                << "Error: Register author information first.\n";
-
+            std::cout << "Error: Register author information first.\n";
             return true;
         }
 
@@ -462,14 +459,10 @@ bool CLI::executeCommand(
 
             std::cout
                 << "Commit created successfully.\n"
-                << "Commit ID: "
-                << commitId
-                << "\n";
+                << "Commit ID: " << commitId << "\n";
         }
         else {
-
-            std::cout
-                << "Error: Commit creation failed.\n";
+            std::cout << "Error: Commit creation failed.\n";
         }
 
         return true;
@@ -478,36 +471,25 @@ bool CLI::executeCommand(
     // دستور git restore
     if (tokens[1] == "restore") {
 
-        // دستور git restore --staged <file>
-        if (tokenCount == 4 &&
-            tokens[2] == "--staged") {
+        if (tokenCount == 4 && tokens[2] == "--staged") {
 
             if (restoreService.restoreStagedFile(tokens[3])) {
-
-                std::cout
-                    << "File removed from staging successfully.\n";
+                std::cout << "File removed from staging successfully.\n";
             }
             else {
-
-                std::cout
-                    << "Error: Failed to restore staged file.\n";
+                std::cout << "Error: Failed to restore staged file.\n";
             }
 
             return true;
         }
 
-        // دستور git restore <file>
         if (tokenCount == 3) {
 
             if (restoreService.restoreFile(tokens[2])) {
-
-                std::cout
-                    << "File restored successfully.\n";
+                std::cout << "File restored successfully.\n";
             }
             else {
-
-                std::cout
-                    << "Error: File restoration failed.\n";
+                std::cout << "Error: File restoration failed.\n";
             }
 
             return true;
@@ -516,6 +498,47 @@ bool CLI::executeCommand(
         std::cout
             << "Usage: git restore <file>\n"
             << "   or: git restore --staged <file>\n";
+
+        return true;
+    }
+
+    // دستور git log
+    if (tokens[1] == "log") {
+
+        if (tokenCount != 2) {
+            std::cout << "Usage: git log\n";
+            return true;
+        }
+
+        if (!historyService.showLog(std::cout)) {
+            std::cout << "Error: Failed to display commit history.\n";
+        }
+
+        return true;
+    }
+
+    // دستور git show
+    if (tokens[1] == "show") {
+
+        if (tokenCount != 3) {
+            std::cout << "Usage: git show <commitId>\n";
+            return true;
+        }
+
+        historyService.showCommit(tokens[2], std::cout);
+
+        return true;
+    }
+
+    // دستور git search
+    if (tokens[1] == "search") {
+
+        if (tokenCount != 3) {
+            std::cout << "Usage: git search \"keyword\"\n";
+            return true;
+        }
+
+        historyService.searchCommits(tokens[2], std::cout);
 
         return true;
     }

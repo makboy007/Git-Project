@@ -11,31 +11,21 @@
 #include "../Services/StagingService.h"
 #include "../Services/CommitService.h"
 #include "../Services/RestoreService.h"
+#include "../Services/HistoryService.h"
 
 #include "../View/CLI.h"
 
 int main() {
 
-    // =========================================
-    // Core Objects
-    // =========================================
-
+    // Core objects
     Config config;
     Repository repository;
 
-
-    // =========================================
-    // Storage Objects
-    // =========================================
-
+    // Storage objects
     ConfigStorage configStorage(".");
     RepositoryStorage repositoryStorage(".");
 
-
-    // =========================================
-    // Service Objects
-    // =========================================
-
+    // Service objects
     ConfigService configService(
         config,
         configStorage
@@ -70,25 +60,21 @@ int main() {
         "."
     );
 
+    // History service
+    HistoryService historyService(repository);
 
-    // =========================================
     // CLI
-    // =========================================
-
     CLI cli(
         configService,
         repositoryService,
         workspaceService,
         stagingService,
         commitService,
-        restoreService
+        restoreService,
+        historyService
     );
 
-
-    // =========================================
-    // Start Application
-    // =========================================
-
+    // Start the application
     cli.run();
 
     return 0;

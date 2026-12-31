@@ -101,9 +101,20 @@ bool RepositoryService::load() {
         }
     }
 
-    std::string current;
-    bool ok = completed == branchCount && dataSource.loadCurrentBranch(current)
-        && repository.checkoutBranch(current);
+    std::string headValue;
+    bool detached = false;
+    bool ok = completed == branchCount &&
+        dataSource.loadHead(headValue, detached);
+
+    if (ok) {
+        if (detached) {
+            ok = repository.checkoutCommit(headValue);
+        }
+        else {
+            ok = repository.checkoutBranch(headValue);
+        }
+    }
+
     delete[] done; delete[] names;
     return ok;
 }
@@ -151,4 +162,11 @@ bool RepositoryService::createBranch(const std::string& name,
 bool RepositoryService::checkoutBranch(const std::string& name) {
     if (!repository.hasBranch(name) || !dataSource.saveCurrentBranch(name)) return false;
     return repository.checkoutBranch(name);
+}
+
+bool RepositoryService::checkoutCommit(const std::string& commitId) {
+    if (!repository.hasCommit(commitId) ||
+        !dataSource.saveDetachedHead(commitId)) return false;
+
+    return repository.checkoutCommit(commitId);
 }

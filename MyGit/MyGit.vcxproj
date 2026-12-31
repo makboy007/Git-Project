@@ -140,6 +140,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\Algorithms\Hasher.cpp" />
+    <ClCompile Include="..\Algorithms\LCA.cpp" />
     <ClCompile Include="..\Core\Branch.cpp" />
     <ClCompile Include="..\Core\Commit.cpp" />
     <ClCompile Include="..\Core\Config.cpp" />
@@ -151,6 +152,7 @@
     <ClCompile Include="..\Core\TrackedFile.cpp" />
     <ClCompile Include="..\DataStructures\BranchTree.cpp" />
     <ClCompile Include="..\DataStructures\MyPriorityQueue.cpp" />
+    <ClCompile Include="..\Services\BranchService.cpp" />
     <ClCompile Include="..\Services\CommitService.cpp" />
     <ClCompile Include="..\Services\ConfigService.cpp" />
     <ClCompile Include="..\Services\HistoryService.cpp" />
@@ -171,6 +173,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Algorithms\Hasher.h" />
+    <ClInclude Include="..\Algorithms\LCA.h" />
     <ClInclude Include="..\Core\Branch.h" />
     <ClInclude Include="..\Core\Commit.h" />
     <ClInclude Include="..\Core\Config.h" />
@@ -189,6 +192,7 @@
     <ClInclude Include="..\DataStructures\MyHashMap.h" />
     <ClInclude Include="..\DataStructures\MyLinkedList.h" />
     <ClInclude Include="..\DataStructures\MyPriorityQueue.h" />
+    <ClInclude Include="..\Services\BranchService.h" />
     <ClInclude Include="..\Services\CommitService.h" />
     <ClInclude Include="..\Services\ConfigService.h" />
     <ClInclude Include="..\Services\HistoryService.h" />

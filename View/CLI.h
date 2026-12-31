@@ -9,6 +9,7 @@
 #include "../Services/CommitService.h"
 #include "../Services/RestoreService.h"
 #include "../Services/HistoryService.h"
+#include "../Services/BranchService.h"
 
 #include <string>
 
@@ -24,6 +25,7 @@ private:
     CommitService& commitService;
     RestoreService& restoreService;
     HistoryService& historyService;
+    BranchService& branchService;
 
     bool repositoryReady;
 
@@ -51,7 +53,8 @@ public:
         StagingService& stagingService,
         CommitService& commitService,
         RestoreService& restoreService,
-        HistoryService& historyService
+        HistoryService& historyService,
+        BranchService& branchService
     );
 
     void run();

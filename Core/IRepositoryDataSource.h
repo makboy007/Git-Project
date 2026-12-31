@@ -13,6 +13,9 @@ public:
     virtual bool initialize(const std::string& initialBranchName) = 0;
     virtual bool loadCurrentBranch(std::string& branchName) const = 0;
     virtual bool saveCurrentBranch(const std::string& branchName) const = 0;
+    virtual bool loadHead(std::string& value, bool& detached) const = 0;
+    virtual bool saveDetachedHead(const std::string& commitId) const = 0;
+    virtual bool hasActiveMerge() const = 0;
     virtual int getCommitCount() const = 0;
     virtual bool getCommitIds(std::string* output, int outputCapacity) const = 0;
     virtual bool loadCommit(const std::string& commitId, Commit*& output) const = 0;

@@ -12,6 +12,7 @@
 #include "../Services/CommitService.h"
 #include "../Services/RestoreService.h"
 #include "../Services/HistoryService.h"
+#include "../Services/BranchService.h"
 
 #include "../View/CLI.h"
 
@@ -60,8 +61,17 @@ int main() {
         "."
     );
 
-    // History service
     HistoryService historyService(repository);
+
+    // Branch service
+    BranchService branchService(
+        repository,
+        repositoryService,
+        repositoryStorage,
+        workspaceService,
+        stagingService,
+        restoreService
+    );
 
     // CLI
     CLI cli(
@@ -71,7 +81,8 @@ int main() {
         stagingService,
         commitService,
         restoreService,
-        historyService
+        historyService,
+        branchService
     );
 
     // Start the application
@@ -79,3 +90,4 @@ int main() {
 
     return 0;
 }
+

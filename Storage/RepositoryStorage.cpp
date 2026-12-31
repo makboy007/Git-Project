@@ -207,6 +207,51 @@ bool RepositoryStorage::saveCurrentBranch(const string& branchName) const {
         "ref: refs/heads/" + branchName);
 }
 
+bool RepositoryStorage::loadHead(string& value, bool& detached) const {
+    value.clear();
+    detached = false;
+
+    if (!isInitialized()) return false;
+
+    string content;
+    if (!FileManager::readFile(repositoryPath + "/HEAD", content)) return false;
+
+    const string prefix = "ref: refs/heads/";
+    if (content.compare(0, prefix.size(), prefix) == 0) {
+        value = content.substr(prefix.size());
+        if (!isValidIdentifier(value) ||
+            !FileManager::isFile(getBranchPath(value))) return false;
+        return true;
+    }
+
+    if (!isValidIdentifier(content) ||
+        !FileManager::isFile(getCommitDirectory(content) + "/metadata")) return false;
+
+    value = content;
+    detached = true;
+    return true;
+}
+
+bool RepositoryStorage::saveDetachedHead(const string& commitId) const {
+    if (!isInitialized() || !isValidIdentifier(commitId) ||
+        !FileManager::isFile(getCommitDirectory(commitId) + "/metadata")) return false;
+
+    return FileManager::writeFile(repositoryPath + "/HEAD", commitId);
+}
+
+bool RepositoryStorage::hasActiveMerge() const {
+    if (!isInitialized()) return false;
+
+    string content;
+    if (!FileManager::readFile(repositoryPath + "/MERGE_STATE", content)) return true;
+
+    for (char ch : content) {
+        if (ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n') return true;
+    }
+
+    return false;
+}
+
 
 // --------------------------------------------------
 // Save Commit

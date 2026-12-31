@@ -10,7 +10,8 @@ CLI::CLI(
     StagingService& stagingService,
     CommitService& commitService,
     RestoreService& restoreService,
-    HistoryService& historyService
+    HistoryService& historyService,
+    BranchService& branchService
 )
     : configService(configService),
     repositoryService(repositoryService),
@@ -19,6 +20,7 @@ CLI::CLI(
     commitService(commitService),
     restoreService(restoreService),
     historyService(historyService),
+    branchService(branchService),
     repositoryReady(false) {
 }
 
@@ -141,6 +143,12 @@ void CLI::showHelp() const {
 
     std::cout << "git search \"keyword\"\n";
     std::cout << "    Search commit messages.\n\n";
+
+    std::cout << "git branch [name]\n";
+    std::cout << "    List branches or create a branch.\n\n";
+
+    std::cout << "git checkout <branch|commitId>\n";
+    std::cout << "    Switch branch or checkout a commit.\n\n";
 
     std::cout << "===================================\n\n";
 }
@@ -329,6 +337,14 @@ bool CLI::executeCommand(
         return true;
     }
 
+    // در حالت Detached HEAD فقط مشاهده وضعیت و تاریخچه مجاز است.
+    if (branchService.isDetachedHead() &&
+        (tokens[1] == "add" || tokens[1] == "rm" ||
+         tokens[1] == "commit" || tokens[1] == "restore")) {
+        std::cout << "Error: This command is not allowed in Detached HEAD.\n";
+        return true;
+    }
+
     // دستور git register
     if (tokens[1] == "register") {
 
@@ -499,6 +515,70 @@ bool CLI::executeCommand(
             << "Usage: git restore <file>\n"
             << "   or: git restore --staged <file>\n";
 
+        return true;
+    }
+
+    // دستور git branch
+    if (tokens[1] == "branch") {
+        if (tokenCount == 2) {
+            MyArrayList<std::string> branches;
+            if (!branchService.getBranches(branches)) {
+                std::cout << "Error: Failed to list branches.\n";
+                return true;
+            }
+
+            std::cout << "\nBranches:\n";
+            for (int i = 0; i < branches.size(); i++) {
+                std::string name = branches.get(i);
+                if (!branchService.isDetachedHead() &&
+                    name == branchService.getCurrentBranchName()) {
+                    std::cout << "* ";
+                }
+                else {
+                    std::cout << "  ";
+                }
+                std::cout << name << "\n";
+            }
+            if (branchService.isDetachedHead()) {
+                std::cout << "(HEAD detached)\n";
+            }
+            std::cout << "\n";
+            return true;
+        }
+
+        if (tokenCount == 3) {
+            if (branchService.createBranch(tokens[2])) {
+                std::cout << "Branch created successfully.\n";
+            }
+            else {
+                std::cout << "Error: Branch creation failed.\n";
+            }
+            return true;
+        }
+
+        std::cout << "Usage: git branch [branch_name]\n";
+        return true;
+    }
+
+    // دستور git checkout
+    if (tokens[1] == "checkout") {
+        if (tokenCount != 3) {
+            std::cout << "Usage: git checkout <branch_name|commit_id>\n";
+            return true;
+        }
+
+        bool success = false;
+        success = branchService.checkoutBranch(tokens[2]);
+        if (!success) {
+            success = branchService.checkoutCommit(tokens[2]);
+        }
+
+        if (success) {
+            std::cout << "Checkout completed successfully.\n";
+        }
+        else {
+            std::cout << "Error: Checkout failed. Check workspace and staging status.\n";
+        }
         return true;
     }
 

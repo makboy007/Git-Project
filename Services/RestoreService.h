@@ -59,6 +59,9 @@ public:
         const std::string& relativePath
     );
 
+    // جایگزینی کامل فایل‌های Working Area با فایل‌های یک کامیت
+    bool checkoutCommitFiles(Commit* targetCommit) const;
+
 };
 
 #endif

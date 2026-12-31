@@ -2,6 +2,8 @@
 
 Repository::Repository() {
     currentBranchName = "";
+    detachedHead = false;
+    detachedCommitId = "";
 }
 
 Repository::~Repository() {
@@ -38,6 +40,8 @@ bool Repository::initialize(const string& initialBranchName) {
     }
 
     currentBranchName = initialBranchName;
+    detachedHead = false;
+    detachedCommitId = "";
 
     return true;
 }
@@ -46,7 +50,7 @@ bool Repository::addCommit(
     Commit* commit,
     const string& branchName
 ) {
-    if (commit == nullptr || commit->getId().empty()) {
+    if (detachedHead || commit == nullptr || commit->getId().empty()) {
         return false;
     }
 
@@ -142,8 +146,25 @@ bool Repository::checkoutBranch(const string& branchName) {
     }
 
     currentBranchName = branchName;
+    detachedHead = false;
+    detachedCommitId = "";
 
     return true;
+}
+
+bool Repository::checkoutCommit(const string& commitId) {
+    if (!commits.contains(commitId)) {
+        return false;
+    }
+
+    detachedHead = true;
+    detachedCommitId = commitId;
+    currentBranchName = "";
+    return true;
+}
+
+bool Repository::isDetachedHead() const {
+    return detachedHead;
 }
 
 bool Repository::getHeadCommitId(
@@ -167,6 +188,10 @@ Commit* Repository::getHeadCommit(
 }
 
 Commit* Repository::getCurrentCommit() const {
+    if (detachedHead) {
+        return getCommit(detachedCommitId);
+    }
+
     if (currentBranchName.empty()) {
         return nullptr;
     }
@@ -241,4 +266,8 @@ bool Repository::getBranchForkCommitId(
 
 void Repository::copyAllCommits(Commit** output) const {
     commits.copyInOrder(output);
+}
+
+void Repository::copyBranchNames(string* output) const {
+    branches.copyBranchNames(output);
 }

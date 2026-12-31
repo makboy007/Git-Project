@@ -53,6 +53,9 @@ public:
     ) const override;
 
     bool saveCurrentBranch(const string& branchName) const override;
+    bool loadHead(string& value, bool& detached) const override;
+    bool saveDetachedHead(const string& commitId) const override;
+    bool hasActiveMerge() const override;
 
     // بازیابی کامیت
     bool loadCommit(

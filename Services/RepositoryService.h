@@ -26,6 +26,7 @@ public:
     bool createBranch(const std::string& branchName,
         const std::string& parentBranchName, const std::string& forkCommitId);
     bool checkoutBranch(const std::string& branchName);
+    bool checkoutCommit(const std::string& commitId);
 };
 
 #endif

@@ -17,6 +17,8 @@ private:
     RefTable refs;// شناسه آخرین کامیت هر شاخه
     StagingArea stagingArea;
     string currentBranchName;    // نام شاخه فعلی
+    bool detachedHead;
+    string detachedCommitId;
 
 public:
     Repository();
@@ -45,6 +47,10 @@ public:
 
     // تغییر شاخه فعلی
     bool checkoutBranch(const string& branchName);
+
+    // رفتن مستقیم به یک کامیت
+    bool checkoutCommit(const string& commitId);
+    bool isDetachedHead() const;
 
     // دریافت شناسه آخرین کامیت شاخه
     bool getHeadCommitId(
@@ -94,6 +100,7 @@ public:
 
     // کپی تمام اشاره‌گرهای کامیت‌های مخزن
     void copyAllCommits(Commit** output) const;
+    void copyBranchNames(string* output) const;
 };
 
 #endif

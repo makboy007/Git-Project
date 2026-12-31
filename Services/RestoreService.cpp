@@ -278,3 +278,94 @@ bool RestoreService::restoreStagedFile(
     );
 }
 
+
+// --------------------------------------------------
+// Restore complete snapshot for checkout
+// --------------------------------------------------
+
+bool RestoreService::checkoutCommitFiles(Commit* targetCommit) const {
+    if (targetCommit == nullptr) return false;
+
+    Commit* currentCommit = repository.getCurrentCommit();
+    if (currentCommit == nullptr) return false;
+
+    fs::path rootPath = fs::absolute(workspacePath).lexically_normal();
+
+    // ابتدا فایل‌های نسخه فعلی حذف می‌شوند.
+    int oldCount = currentCommit->getFileCount();
+    if (oldCount > 0) {
+        std::string* oldPaths = new std::string[oldCount];
+        TrackedFile* oldFiles = new TrackedFile[oldCount];
+        currentCommit->getFiles().copyInOrder(oldPaths, oldFiles);
+
+        for (int i = 0; i < oldCount; i++) {
+            if (!isValidRelativePath(oldPaths[i])) {
+                delete[] oldPaths;
+                delete[] oldFiles;
+                return false;
+            }
+
+            fs::path fullPath = (rootPath / fs::path(oldPaths[i])).lexically_normal();
+            if (fs::exists(fullPath)) {
+                if (!fs::is_regular_file(fullPath) || !fs::remove(fullPath)) {
+                    delete[] oldPaths;
+                    delete[] oldFiles;
+                    return false;
+                }
+            }
+
+            // پوشه‌های خالی مسیر فایل حذف می‌شوند.
+            fs::path parent = fullPath.parent_path();
+            while (parent != rootPath && parent.string().size() >= rootPath.string().size()) {
+                std::error_code error;
+                bool removed = fs::remove(parent, error);
+                if (error || !removed) break;
+                parent = parent.parent_path();
+            }
+        }
+
+        delete[] oldPaths;
+        delete[] oldFiles;
+    }
+
+    // سپس تمام فایل‌های کامیت مقصد بازیابی می‌شوند.
+    int newCount = targetCommit->getFileCount();
+    if (newCount == 0) return true;
+
+    std::string* newPaths = new std::string[newCount];
+    TrackedFile* newFiles = new TrackedFile[newCount];
+    targetCommit->getFiles().copyInOrder(newPaths, newFiles);
+
+    for (int i = 0; i < newCount; i++) {
+        if (!isValidRelativePath(newPaths[i])) {
+            delete[] newPaths;
+            delete[] newFiles;
+            return false;
+        }
+
+        std::string content;
+        if (!getFileContent(targetCommit->getId(), newFiles[i], content)) {
+            delete[] newPaths;
+            delete[] newFiles;
+            return false;
+        }
+
+        fs::path destination = (rootPath / fs::path(newPaths[i])).lexically_normal();
+        fs::path parent = destination.parent_path();
+        if (!parent.empty() && !FileManager::createDirectories(parent.string())) {
+            delete[] newPaths;
+            delete[] newFiles;
+            return false;
+        }
+
+        if (!FileManager::writeFile(destination.string(), content)) {
+            delete[] newPaths;
+            delete[] newFiles;
+            return false;
+        }
+    }
+
+    delete[] newPaths;
+    delete[] newFiles;
+    return true;
+}

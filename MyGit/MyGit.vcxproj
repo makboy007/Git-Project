@@ -139,6 +139,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\Algorithms\DiffEngine.cpp" />
     <ClCompile Include="..\Algorithms\Hasher.cpp" />
     <ClCompile Include="..\Algorithms\LCA.cpp" />
     <ClCompile Include="..\Core\Branch.cpp" />
@@ -172,6 +173,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Algorithms\DiffEngine.h" />
     <ClInclude Include="..\Algorithms\Hasher.h" />
     <ClInclude Include="..\Algorithms\LCA.h" />
     <ClInclude Include="..\Core\Branch.h" />

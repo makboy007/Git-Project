@@ -96,6 +96,14 @@ public:
     bool getTrackedFiles(
         MyArrayList<std::string>& results
     ) const;
+
+
+
+    // بررسی ثبت شدن محتوای فعلی فایل در Staging
+    bool isFileStagedWithCurrentContent(
+        const std::string& relativePath
+    ) const;
+
 };
 
 #endif

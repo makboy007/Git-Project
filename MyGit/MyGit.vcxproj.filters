@@ -99,6 +99,9 @@
     <ClCompile Include="..\Algorithms\DiffEngine.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\Services\MergeService.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\DataStructures\AVLTree.h">
@@ -198,6 +201,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Algorithms\DiffEngine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Services\MergeService.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

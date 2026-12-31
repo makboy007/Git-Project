@@ -120,6 +120,21 @@ public:
         const string& commitId
     ) const override;
 
+
+    // ذخیره وضعیت Merge
+    bool saveMergeState(
+        const string& content
+    ) const override;
+
+    // بازیابی وضعیت Merge
+    bool loadMergeState(
+        string& content
+    ) const override;
+
+    // پاک کردن وضعیت Merge
+    bool clearMergeState() const override;
+
+
 };
 
 #endif

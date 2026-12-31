@@ -369,3 +369,5 @@ bool RestoreService::checkoutCommitFiles(Commit* targetCommit) const {
     delete[] newFiles;
     return true;
 }
+
+

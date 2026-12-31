@@ -327,3 +327,82 @@ bool WorkspaceService::getChangedFiles(
 
     return scanWorkspace(results);
 }
+
+
+
+
+// --------------------------------------------------
+// Write File Content
+// --------------------------------------------------
+
+bool WorkspaceService::writeFileContent(
+    const std::string& relativePath,
+    const std::string& content
+) const {
+
+    if (!isValidRelativePath(relativePath)) {
+        return false;
+    }
+
+    fs::path fullPath =
+        fs::path(workspacePath) / fs::path(relativePath);
+
+    try {
+
+        fs::path root =
+            fs::absolute(workspacePath).lexically_normal();
+
+        fs::path normalized =
+            fs::absolute(fullPath).lexically_normal();
+
+        fs::path relative =
+            normalized.lexically_relative(root);
+
+        if (relative.empty() || relative.is_absolute()) {
+            return false;
+        }
+
+        for (const fs::path& part : relative) {
+            if (part == "..") {
+                return false;
+            }
+        }
+
+        if (!FileManager::createDirectories(
+            fullPath.parent_path().string()
+        )) {
+            return false;
+        }
+
+        return FileManager::writeFile(
+            fullPath.string(),
+            content
+        );
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+}
+
+
+// --------------------------------------------------
+// Delete Workspace File
+// --------------------------------------------------
+
+bool WorkspaceService::deleteWorkspaceFile(
+    const std::string& relativePath
+) const {
+
+    if (!isValidRelativePath(relativePath)) {
+        return false;
+    }
+
+    fs::path fullPath =
+        fs::path(workspacePath) / fs::path(relativePath);
+
+    if (!FileManager::isFile(fullPath.string())) {
+        return true;
+    }
+
+    return FileManager::removeFile(fullPath.string());
+}

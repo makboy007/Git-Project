@@ -239,18 +239,31 @@ bool RepositoryStorage::saveDetachedHead(const string& commitId) const {
     return FileManager::writeFile(repositoryPath + "/HEAD", commitId);
 }
 
+
 bool RepositoryStorage::hasActiveMerge() const {
-    if (!isInitialized()) return false;
 
-    string content;
-    if (!FileManager::readFile(repositoryPath + "/MERGE_STATE", content)) return true;
-
-    for (char ch : content) {
-        if (ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n') return true;
+    if (!isInitialized()) {
+        return false;
     }
 
-    return false;
+    string mergePath = repositoryPath + "/MERGE_STATE";
+
+    // نبودن فایل به معنی نبودن Merge فعال است.
+    if (!FileManager::isFile(mergePath)) {
+        return false;
+    }
+
+    // اگر فایل وجود دارد ولی قابل خواندن نیست،
+    // نباید اجازه شروع Merge جدید بدهیم.
+    string content;
+
+    if (!FileManager::readFile(mergePath, content)) {
+        return true;
+    }
+
+    return !content.empty();
 }
+
 
 
 // --------------------------------------------------
@@ -826,3 +839,73 @@ bool RepositoryStorage::updateBranchHead(
         forkCommit
     );
 }
+
+
+// --------------------------------------------------
+// Save Merge State
+// --------------------------------------------------
+
+bool RepositoryStorage::saveMergeState(
+    const string& content
+) const {
+
+    if (!isInitialized() || content.empty()) {
+        return false;
+    }
+
+    return FileManager::writeFile(
+        repositoryPath + "/MERGE_STATE",
+        content
+    );
+}
+
+
+// --------------------------------------------------
+// Load Merge State
+// --------------------------------------------------
+
+bool RepositoryStorage::loadMergeState(
+    string& content
+) const {
+
+    content.clear();
+
+    if (!isInitialized()) {
+        return false;
+    }
+
+    string path = repositoryPath + "/MERGE_STATE";
+
+    if (!FileManager::isFile(path)) {
+        return false;
+    }
+
+    return FileManager::readFile(path, content);
+}
+
+
+// --------------------------------------------------
+// Clear Merge State
+// --------------------------------------------------
+
+bool RepositoryStorage::clearMergeState() const {
+
+    if (!isInitialized()) {
+        return false;
+    }
+
+    string path = repositoryPath + "/MERGE_STATE";
+
+    // اگر فایل از قبل وجود نداشته باشد،
+    // وضعیت پاک محسوب می‌شود.
+    if (!FileManager::exists(path)) {
+        return true;
+    }
+
+    if (!FileManager::isFile(path)) {
+        return false;
+    }
+
+    return FileManager::removeFile(path);
+}
+

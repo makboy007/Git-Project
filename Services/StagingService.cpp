@@ -405,3 +405,50 @@ bool StagingService::getTrackedFiles(
 
     return true;
 }
+
+
+// --------------------------------------------------
+// Check Staged File Content
+// --------------------------------------------------
+
+bool StagingService::isFileStagedWithCurrentContent(
+    const std::string& relativePath
+) const {
+
+    if (!isValidRelativePath(relativePath)) {
+        return false;
+    }
+
+    StagingEntry entry;
+
+    if (!repository.getStagingArea().getEntry(
+        relativePath,
+        entry
+    )) {
+        return false;
+    }
+
+    // اگر فایل برای حذف Stage شده باشد،
+    // باید واقعاً در Workspace وجود نداشته باشد.
+    if (entry.changeType == ChangeType::DELETED) {
+
+        fs::path fullPath =
+            fs::path(workspacePath) /
+            fs::path(relativePath);
+
+        return !FileManager::isFile(fullPath.string());
+    }
+
+    // بررسی هش محتوای فعلی فایل
+    std::string currentHash;
+
+    if (!workspaceService.getFileHash(
+        relativePath,
+        currentHash
+    )) {
+        return false;
+    }
+
+    return currentHash == entry.contentHash;
+}
+

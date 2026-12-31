@@ -80,6 +80,20 @@ public:
     bool getChangedFiles(
         MyArrayList<WorkspaceFileStatus>& results
     ) const;
+
+
+
+    // نوشتن محتوای جدید در فایل Workspace
+    bool writeFileContent(
+        const std::string& relativePath,
+        const std::string& content
+    ) const;
+
+    // حذف فایل از Workspace
+    bool deleteWorkspaceFile(
+        const std::string& relativePath
+    ) const;
+
 };
 
 #endif

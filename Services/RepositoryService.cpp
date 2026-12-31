@@ -170,3 +170,74 @@ bool RepositoryService::checkoutCommit(const std::string& commitId) {
 
     return repository.checkoutCommit(commitId);
 }
+
+
+// --------------------------------------------------
+// Load File Content
+// --------------------------------------------------
+
+bool RepositoryService::loadFileContent(
+    const std::string& commitId,
+    const std::string& relativePath,
+    std::string& content
+) const {
+
+    content.clear();
+
+    if (commitId.empty() ||
+        relativePath.empty() ||
+        !repository.hasCommit(commitId)) {
+        return false;
+    }
+
+    return dataSource.loadFileContent(
+        commitId,
+        relativePath,
+        content
+    );
+}
+
+
+// --------------------------------------------------
+// Has Active Merge
+// --------------------------------------------------
+
+bool RepositoryService::hasActiveMerge() const {
+
+    return dataSource.hasActiveMerge();
+}
+
+
+// --------------------------------------------------
+// Save Merge State
+// --------------------------------------------------
+
+bool RepositoryService::saveMergeState(
+    const std::string& content
+) const {
+
+    return dataSource.saveMergeState(content);
+}
+
+
+// --------------------------------------------------
+// Load Merge State
+// --------------------------------------------------
+
+bool RepositoryService::loadMergeState(
+    std::string& content
+) const {
+
+    return dataSource.loadMergeState(content);
+}
+
+
+// --------------------------------------------------
+// Clear Merge State
+// --------------------------------------------------
+
+bool RepositoryService::clearMergeState() const {
+
+    return dataSource.clearMergeState();
+}
+

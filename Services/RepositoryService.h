@@ -27,6 +27,33 @@ public:
         const std::string& parentBranchName, const std::string& forkCommitId);
     bool checkoutBranch(const std::string& branchName);
     bool checkoutCommit(const std::string& commitId);
+
+
+    // خواندن محتوای فیزیکی یک فایل از کامیت
+    bool loadFileContent(
+        const std::string& commitId,
+        const std::string& relativePath,
+        std::string& content
+    ) const;
+
+
+    // بررسی وجود Merge فعال در Storage
+    bool hasActiveMerge() const;
+
+    // ذخیره وضعیت Merge
+    bool saveMergeState(
+        const std::string& content
+    ) const;
+
+    // خواندن وضعیت Merge
+    bool loadMergeState(
+        std::string& content
+    ) const;
+
+    // پاک کردن وضعیت Merge
+    bool clearMergeState() const;
+
+
 };
 
 #endif

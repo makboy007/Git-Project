@@ -11,7 +11,8 @@ CLI::CLI(
     CommitService& commitService,
     RestoreService& restoreService,
     HistoryService& historyService,
-    BranchService& branchService
+    BranchService& branchService,
+    MergeService& mergeService
 )
     : configService(configService),
     repositoryService(repositoryService),
@@ -21,6 +22,7 @@ CLI::CLI(
     restoreService(restoreService),
     historyService(historyService),
     branchService(branchService),
+    mergeService(mergeService),
     repositoryReady(false) {
 }
 
@@ -149,6 +151,15 @@ void CLI::showHelp() const {
 
     std::cout << "git checkout <branch|commitId>\n";
     std::cout << "    Switch branch or checkout a commit.\n\n";
+
+    std::cout << "git merge <branch>\n";
+    std::cout << "    Merge another branch into current branch.\n\n";
+
+    std::cout << "git merge --abort\n";
+    std::cout << "    Abort the current merge operation.\n\n";
+
+    std::cout << "git resolve <file> --use <ours|theirs|manual>\n";
+    std::cout << "    Resolve a merge conflict.\n\n";
 
     std::cout << "===================================\n\n";
 }
@@ -623,6 +634,47 @@ bool CLI::executeCommand(
         return true;
     }
 
+    // دستور git merge
+    if (tokens[1] == "merge") {
+
+        if (tokenCount == 3 && tokens[2] == "--abort") {
+            mergeService.abortMerge(std::cout);
+            return true;
+        }
+
+        if (tokenCount != 3) {
+            std::cout << "Usage: git merge <branch>\n"
+                << "   or: git merge --abort\n";
+            return true;
+        }
+
+        if (!configService.hasRegisteredUser()) {
+            std::cout << "Error: Register author information first.\n";
+            return true;
+        }
+
+        mergeService.merge(tokens[2], std::cout);
+        return true;
+    }
+
+    // دستور git resolve
+    if (tokens[1] == "resolve") {
+
+        if (tokenCount != 5 || tokens[3] != "--use") {
+            std::cout << "Usage: git resolve <file> --use "
+                << "<ours|theirs|manual>\n";
+            return true;
+        }
+
+        mergeService.resolveConflict(
+            tokens[2],
+            tokens[4],
+            std::cout
+        );
+
+        return true;
+    }
+
     std::cout
         << "Error: Unknown git command. "
         << "Type 'help' for available commands.\n";
@@ -640,6 +692,12 @@ void CLI::run() {
     repositoryReady = repositoryService.load();
 
     configService.loadConfig();
+
+    if (repositoryReady) {
+        if (!mergeService.restorePendingMerge(std::cout)) {
+            std::cout << "Warning: Failed to restore pending merge.\n";
+        }
+    }
 
     std::cout << "\n";
     std::cout << "===================================\n";

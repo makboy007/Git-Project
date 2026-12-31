@@ -13,6 +13,7 @@
 #include "../Services/RestoreService.h"
 #include "../Services/HistoryService.h"
 #include "../Services/BranchService.h"
+#include "../Services/MergeService.h"
 
 #include "../View/CLI.h"
 
@@ -26,34 +27,39 @@ int main() {
     ConfigStorage configStorage(".");
     RepositoryStorage repositoryStorage(".");
 
-    // Service objects
+    // Config service
     ConfigService configService(
         config,
         configStorage
     );
 
+    // Repository service
     RepositoryService repositoryService(
         repository,
         repositoryStorage
     );
 
+    // Workspace service
     WorkspaceService workspaceService(
         repository,
         "."
     );
 
+    // Staging service
     StagingService stagingService(
         repository,
         workspaceService,
         "."
     );
 
+    // Commit service
     CommitService commitService(
         repository,
         repositoryService,
         stagingService
     );
 
+    // Restore service
     RestoreService restoreService(
         repository,
         repositoryStorage,
@@ -61,6 +67,7 @@ int main() {
         "."
     );
 
+    // History service
     HistoryService historyService(repository);
 
     // Branch service
@@ -73,6 +80,17 @@ int main() {
         restoreService
     );
 
+    // Merge service
+    MergeService mergeService(
+        repository,
+        repositoryService,
+        workspaceService,
+        stagingService,
+        commitService,
+        restoreService,
+        configService
+    );
+
     // CLI
     CLI cli(
         configService,
@@ -82,10 +100,11 @@ int main() {
         commitService,
         restoreService,
         historyService,
-        branchService
+        branchService,
+        mergeService
     );
 
-    // Start the application
+    // Start application
     cli.run();
 
     return 0;

@@ -406,3 +406,8 @@ bool WorkspaceService::deleteWorkspaceFile(
 
     return FileManager::removeFile(fullPath.string());
 }
+
+
+void WorkspaceService::setWorkspacePath(const std::string& workspacePath) {
+    this->workspacePath = workspacePath;
+}

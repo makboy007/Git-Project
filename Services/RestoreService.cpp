@@ -371,3 +371,8 @@ bool RestoreService::checkoutCommitFiles(Commit* targetCommit) const {
 }
 
 
+
+
+void RestoreService::setWorkspacePath(const std::string& workspacePath) {
+    this->workspacePath = workspacePath;
+}

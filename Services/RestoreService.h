@@ -62,6 +62,9 @@ public:
     // جایگزینی کامل فایل‌های Working Area با فایل‌های یک کامیت
     bool checkoutCommitFiles(Commit* targetCommit) const;
 
+
+    // تغییر مسیر Working Area پس از Clone
+    void setWorkspacePath(const std::string& workspacePath);
 };
 
 #endif

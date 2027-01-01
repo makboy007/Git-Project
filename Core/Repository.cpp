@@ -6,6 +6,26 @@ Repository::Repository() {
     detachedCommitId = "";
 }
 
+void Repository::clear() {
+    int count = commits.size();
+    if (count > 0) {
+        Commit** allCommits = new Commit*[count];
+        commits.copyInOrder(allCommits);
+        for (int i = 0; i < count; ++i) {
+            delete allCommits[i];
+        }
+        delete[] allCommits;
+    }
+
+    commits.clear();
+    branches.clear();
+    refs.clear();
+    stagingArea.clear();
+    currentBranchName = "";
+    detachedHead = false;
+    detachedCommitId = "";
+}
+
 Repository::~Repository() {
     // Repository مالک کامیت‌هایی است که با addCommit ثبت شده‌اند.
     int count = commits.size();

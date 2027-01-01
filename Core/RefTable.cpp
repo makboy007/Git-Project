@@ -42,3 +42,8 @@ int RefTable::getSize() const {
 bool RefTable::isEmpty() const {
     return refs.isEmpty();
 }
+
+
+void RefTable::clear() {
+    refs.clear();
+}

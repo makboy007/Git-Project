@@ -24,6 +24,7 @@ public:
 
     int getSize() const;
     bool isEmpty() const;
+    void clear();
 };
 
 #endif

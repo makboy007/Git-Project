@@ -57,8 +57,8 @@ bool RepositoryService::restoreBranch(const std::string& branchName,
 }
 
 bool RepositoryService::load() {
-    if (!dataSource.isInitialized() || !repository.isEmpty() ||
-        repository.getBranchCount() != 0) return false;
+    repository.clear();
+    if (!dataSource.isInitialized()) return false;
 
     int branchCount = dataSource.getBranchCount();
     int commitCount = dataSource.getCommitCount();
@@ -291,4 +291,9 @@ bool RepositoryService::saveStagingData(const std::string& content) const {
 
 bool RepositoryService::loadStagingData(std::string& content) const {
     return dataSource.loadStagingData(content);
+}
+
+
+void RepositoryService::setProjectPath(const std::string& projectPath) {
+    dataSource.setProjectPath(projectPath);
 }

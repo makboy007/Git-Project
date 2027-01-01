@@ -10,6 +10,8 @@ public:
 
     virtual ~IRepositoryDataSource() = default;
 
+    virtual void setProjectPath(const std::string& projectPath) = 0;
+
     virtual bool isInitialized() const = 0;
 
     virtual bool initialize(

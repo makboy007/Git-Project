@@ -166,6 +166,9 @@ void CLI::showHelp() const {
     std::cout << "git remote <remote_path>\n";
     std::cout << "    Set the local remote repository path.\n\n";
 
+    std::cout << "git clone <remote_path> <local_path>\n";
+    std::cout << "    Clone a repository and switch to the new local repository.\n\n";
+
     std::cout << "===================================\n\n";
 }
 
@@ -378,6 +381,26 @@ bool CLI::executeCommand(
         }
         else {
             std::cout << "Error: Repository initialization failed.\n";
+        }
+
+        return true;
+    }
+
+    // دستور git clone حتی خارج از یک مخزن هم قابل اجراست.
+    if (tokens[1] == "clone") {
+        if (tokenCount != 4) {
+            std::cout << "Usage: git clone <remote_path> <local_path>\n";
+            return true;
+        }
+
+        if (remoteService.cloneRepository(tokens[2], tokens[3])) {
+            repositoryReady = true;
+            std::cout << "Repository cloned successfully.\n";
+            std::cout << "Current repository: " << tokens[3] << "\n";
+        }
+        else {
+            std::cout << "Error: Clone failed. Check the source repository "
+                << "and make sure the destination is empty.\n";
         }
 
         return true;

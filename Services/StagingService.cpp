@@ -501,3 +501,8 @@ bool StagingService::isFileStagedWithCurrentContent(
     return currentHash == entry.contentHash;
 }
 
+
+
+void StagingService::setWorkspacePath(const std::string& workspacePath) {
+    this->workspacePath = workspacePath;
+}

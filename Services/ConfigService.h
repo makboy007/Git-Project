@@ -44,6 +44,9 @@ public:
 
     // پاک کردن مسیر ریموت
     bool clearRemotePath();
+
+    // تغییر مسیر فایل تنظیمات مخزن فعال
+    void setProjectPath(const std::string& projectPath);
 };
 
 #endif

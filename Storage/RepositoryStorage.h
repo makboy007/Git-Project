@@ -31,6 +31,8 @@ public:
 
     explicit RepositoryStorage(const string& projectPath = ".");
 
+    void setProjectPath(const string& projectPath) override;
+
 
     // --------------------------------------------------
     // Repository Initialization

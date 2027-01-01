@@ -30,6 +30,9 @@ public:
     // ساخت مخزن و شاخه اولیه
     bool initialize(const string& initialBranchName);
 
+    // پاک‌سازی کامل اطلاعات مخزن برای بارگذاری مخزن دیگر
+    void clear();
+
     // اضافه کردن کامیت به مخزن و شاخه
     bool addCommit(Commit* commit, const string& branchName);
 

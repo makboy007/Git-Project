@@ -111,6 +111,9 @@ public:
         const std::string& relativePath
     ) const;
 
+
+    // تغییر مسیر Working Area پس از Clone
+    void setWorkspacePath(const std::string& workspacePath);
 };
 
 #endif

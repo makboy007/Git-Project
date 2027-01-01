@@ -58,3 +58,8 @@ bool ConfigService::clearRemotePath() {
 
     return dataSource.saveConfig(config);
 }
+
+
+void ConfigService::setProjectPath(const std::string& projectPath) {
+    dataSource.setProjectPath(projectPath);
+}

@@ -4,9 +4,16 @@
 #include "FileManager.h"
 
 #include <sstream>
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 ConfigStorage::ConfigStorage(const string& projectPath) {
     configPath = projectPath + "/.mygit/config";
+}
+
+void ConfigStorage::setProjectPath(const string& projectPath) {
+    configPath = (fs::path(projectPath) / ".mygit" / "config").string();
 }
 
 bool ConfigStorage::saveConfig(const Config& config) const {

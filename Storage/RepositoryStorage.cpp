@@ -22,6 +22,10 @@ RepositoryStorage::RepositoryStorage(const string& projectPath) {
         (fs::path(projectPath) / ".mygit").string();
 }
 
+void RepositoryStorage::setProjectPath(const string& projectPath) {
+    repositoryPath = (fs::path(projectPath) / ".mygit").string();
+}
+
 
 // --------------------------------------------------
 // Path Helpers

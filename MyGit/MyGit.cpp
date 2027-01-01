@@ -1,8 +1,10 @@
+
 #include "../Core/Config.h"
 #include "../Core/Repository.h"
 
 #include "../Storage/ConfigStorage.h"
 #include "../Storage/RepositoryStorage.h"
+#include "../Storage/RemoteStorage.h"
 
 #include "../Services/ConfigService.h"
 #include "../Services/RepositoryService.h"
@@ -23,33 +25,22 @@ int main() {
 
     ConfigStorage configStorage(".");
     RepositoryStorage repositoryStorage(".");
+    RemoteStorage remoteStorage;
 
     ConfigService configService(config, configStorage);
     RepositoryService repositoryService(repository, repositoryStorage);
 
-    // ???? ????? ?????? ???? ?????
-    RemoteService remoteService(configService);
-
     WorkspaceService workspaceService(repository, ".");
-
     StagingService stagingService(
-        repository,
-        workspaceService,
-        repositoryService,
-        "."
+        repository, workspaceService, repositoryService, "."
     );
 
     CommitService commitService(
-        repository,
-        repositoryService,
-        stagingService
+        repository, repositoryService, stagingService
     );
 
     RestoreService restoreService(
-        repository,
-        repositoryStorage,
-        stagingService,
-        "."
+        repository, repositoryStorage, stagingService, "."
     );
 
     HistoryService historyService(repository);
@@ -73,7 +64,17 @@ int main() {
         configService
     );
 
-    // ???? CLI ????? ?? ????? ?????
+    RemoteService remoteService(
+        configService,
+        repositoryService,
+        repository,
+        workspaceService,
+        stagingService,
+        restoreService,
+        remoteStorage,
+        "."
+    );
+
     CLI cli(
         configService,
         repositoryService,

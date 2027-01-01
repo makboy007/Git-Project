@@ -19,6 +19,9 @@ public:
 
     bool initialize(const std::string& initialBranchName);
     bool load();
+
+    // تغییر مسیر ذخیره‌سازی مخزن فعال
+    void setProjectPath(const std::string& projectPath);
     bool persistCommit(Commit* commit, const std::string& branchName);
     bool saveFileContent(const std::string& commitId,
         const std::string& relativePath, const std::string& content) const;

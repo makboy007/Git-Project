@@ -1,21 +1,45 @@
-
 #ifndef REMOTE_SERVICE_H
 #define REMOTE_SERVICE_H
 
 #include <string>
+
 #include "ConfigService.h"
+#include "RepositoryService.h"
+#include "WorkspaceService.h"
+#include "StagingService.h"
+#include "RestoreService.h"
+#include "../Core/Repository.h"
+#include "../Storage/RemoteStorage.h"
 
 using namespace std;
 
 class RemoteService {
 private:
     ConfigService& configService;
+    RepositoryService& repositoryService;
+    Repository& repository;
+    WorkspaceService& workspaceService;
+    StagingService& stagingService;
+    RestoreService& restoreService;
+    RemoteStorage& remoteStorage;
 
-    // بررسی معتبر بودن مسیر ریموت
+    string activeProjectPath;
+
     bool isValidPath(const string& path) const;
+    void changeActiveProjectPath(const string& path);
+    bool restorePreviousProject(const string& previousPath);
 
 public:
-    explicit RemoteService(ConfigService& configService);
+    RemoteService(
+        ConfigService& configService,
+        RepositoryService& repositoryService,
+        Repository& repository,
+        WorkspaceService& workspaceService,
+        StagingService& stagingService,
+        RestoreService& restoreService,
+        RemoteStorage& remoteStorage,
+        const string& initialProjectPath = "."
+    );
 
     // تنظیم مسیر مخزن ریموت
     bool setRemote(const string& path);
@@ -28,6 +52,12 @@ public:
 
     // حذف مسیر ریموت
     bool removeRemote();
+
+    // کپی مخزن ریموت و انتقال محیط برنامه به مخزن جدید
+    bool cloneRepository(
+        const string& sourcePath,
+        const string& destinationPath
+    );
 };
 
 #endif

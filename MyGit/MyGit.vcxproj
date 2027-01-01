@@ -164,6 +164,7 @@
     <ClCompile Include="..\Services\WorkspaceService.cpp" />
     <ClCompile Include="..\Storage\ConfigStorage.cpp" />
     <ClCompile Include="..\Storage\FileManager.cpp" />
+    <ClCompile Include="..\Storage\RemoteStorage.cpp" />
     <ClCompile Include="..\Storage\RepositoryStorage.cpp" />
     <ClCompile Include="..\test\RepositoryStorageTest.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
@@ -206,6 +207,7 @@
     <ClInclude Include="..\Services\WorkspaceService.h" />
     <ClInclude Include="..\Storage\ConfigStorage.h" />
     <ClInclude Include="..\Storage\FileManager.h" />
+    <ClInclude Include="..\Storage\RemoteStorage.h" />
     <ClInclude Include="..\Storage\RepositoryStorage.h" />
     <ClInclude Include="..\View\CLI.h" />
   </ItemGroup>

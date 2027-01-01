@@ -1,0 +1,56 @@
+#ifndef REMOTE_STORAGE_H
+#define REMOTE_STORAGE_H
+
+#include <string>
+
+using namespace std;
+
+class RemoteStorage {
+
+private:
+
+    // بررسی معتبر بودن مسیر
+    bool isValidPath(const string& path) const;
+
+    // بررسی معتبر بودن شناسه یا نام شاخه
+    bool isValidIdentifier(const string& value) const;
+
+    // بررسی خالی بودن پوشه
+    bool isDirectoryEmpty(const string& path) const;
+
+    // کپی بازگشتی یک پوشه
+    bool copyDirectory(
+        const string& sourcePath,
+        const string& destinationPath
+    ) const;
+
+public:
+
+    RemoteStorage();
+
+    // بررسی وجود یک مخزن معتبر
+    bool isRepository(const string& path) const;
+
+    // کپی اطلاعات پوشه .mygit یک مخزن
+    bool copyRepository(
+        const string& sourcePath,
+        const string& destinationPath
+    ) const;
+
+    // کپی اطلاعات یک کامیت
+    bool copyCommit(
+        const string& sourcePath,
+        const string& destinationPath,
+        const string& commitId
+    ) const;
+
+    // کپی اطلاعات یک شاخه
+    bool copyBranch(
+        const string& sourcePath,
+        const string& destinationPath,
+        const string& branchName
+    ) const;
+
+};
+
+#endif

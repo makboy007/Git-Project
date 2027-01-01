@@ -5,6 +5,7 @@
 #include "../Storage/ConfigStorage.h"
 #include "../Storage/RepositoryStorage.h"
 #include "../Storage/RemoteStorage.h"
+#include "../Storage/PullRequestStorage.h"
 
 #include "../Services/ConfigService.h"
 #include "../Services/RepositoryService.h"
@@ -16,6 +17,7 @@
 #include "../Services/BranchService.h"
 #include "../Services/MergeService.h"
 #include "../Services/RemoteService.h"
+#include "../Services/PullRequestService.h"
 
 #include "../View/CLI.h"
 
@@ -26,6 +28,7 @@ int main() {
     ConfigStorage configStorage(".");
     RepositoryStorage repositoryStorage(".");
     RemoteStorage remoteStorage;
+    PullRequestStorage pullRequestStorage(".");
 
     ConfigService configService(config, configStorage);
     RepositoryService repositoryService(repository, repositoryStorage);
@@ -75,6 +78,12 @@ int main() {
         "."
     );
 
+    PullRequestService pullRequestService(
+        configService,
+        pullRequestStorage,
+        remoteStorage
+    );
+
     CLI cli(
         configService,
         repositoryService,
@@ -85,7 +94,8 @@ int main() {
         historyService,
         branchService,
         mergeService,
-        remoteService
+        remoteService,
+        pullRequestService
     );
 
     cli.run();

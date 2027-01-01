@@ -461,3 +461,58 @@ bool RemoteStorage::getCommitParentId(
         return false;
     }
 }
+
+
+bool RemoteStorage::setBranchHead(
+    const string& repositoryPath,
+    const string& branchName,
+    const string& newHead
+) const {
+    if (!isRepository(repositoryPath) ||
+        !isValidIdentifier(branchName) ||
+        !isValidIdentifier(newHead)) {
+        return false;
+    }
+
+    fs::path branchPath =
+        fs::path(repositoryPath) /
+        ".mygit" / "refs" / "heads" / branchName;
+
+    try {
+        if (!fs::is_regular_file(branchPath)) {
+            return false;
+        }
+
+        if (!hasCommit(repositoryPath, newHead)) {
+            return false;
+        }
+
+        string parentBranch;
+        string forkCommit;
+
+        if (!getBranchInfo(
+            repositoryPath,
+            branchName,
+            parentBranch,
+            forkCommit)) {
+            return false;
+        }
+
+        ofstream file(branchPath);
+
+        if (!file.is_open()) {
+            return false;
+        }
+
+        file << "MYGIT_BRANCH 1 "
+            << quoted(newHead) << " "
+            << quoted(parentBranch) << " "
+            << quoted(forkCommit) << "\n";
+
+        return file.good();
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+}
+

@@ -76,6 +76,15 @@ public:
     bool getCommitParentId(const string& repositoryPath, const string& commitId,
         string& parentCommitId) const;
 
+
+
+    // تغییر HEAD شاخه بدون تغییر اطلاعات والد و نقطه انشعاب
+    bool setBranchHead(
+        const string& repositoryPath,
+        const string& branchName,
+        const string& newHead
+    ) const;
+
 };
 
 #endif

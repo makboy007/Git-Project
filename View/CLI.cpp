@@ -2,6 +2,7 @@
 #include "CLI.h"
 
 #include <iostream>
+#include <stdexcept>
 
 CLI::CLI(
     ConfigService& configService,
@@ -13,7 +14,8 @@ CLI::CLI(
     HistoryService& historyService,
     BranchService& branchService,
     MergeService& mergeService,
-    RemoteService& remoteService
+    RemoteService& remoteService,
+    PullRequestService& pullRequestService
 )
     : configService(configService),
     repositoryService(repositoryService),
@@ -25,6 +27,7 @@ CLI::CLI(
     branchService(branchService),
     mergeService(mergeService),
     remoteService(remoteService),
+    pullRequestService(pullRequestService),
     repositoryReady(false) {
 }
 
@@ -175,6 +178,18 @@ void CLI::showHelp() const {
     std::cout << "git pull <branch_name>\n";
     std::cout << "    Receive new commits of a branch from the remote repository.\n\n";
 
+    std::cout << "git pull-request <source> <target> -m \"title\"\n";
+    std::cout << "    Create a pull request.\n\n";
+
+    std::cout << "git pull-request --list\n";
+    std::cout << "    List pull requests.\n\n";
+
+    std::cout << "git pull-request --reject <id>\n";
+    std::cout << "    Reject a pull request.\n\n";
+
+    std::cout << "git pull-request --accept <id>\n";
+    std::cout << "    Accept a pull request.\n\n";
+
     std::cout << "===================================\n\n";
 }
 
@@ -312,13 +327,13 @@ bool CLI::executeCommand(
     const std::string& command
 ) {
 
-    std::string tokens[5];
+    std::string tokens[8];
     int tokenCount = 0;
 
     if (!tokenize(
         command,
         tokens,
-        5,
+        8,
         tokenCount
     )) {
 
@@ -470,6 +485,66 @@ bool CLI::executeCommand(
             std::cout << "Error: Pull failed. Check the remote branch and make sure "
                 << "the Working Area and Staging are clean and there are no local commits to push.\n";
         }
+        return true;
+    }
+
+    // دستورهای Pull Request
+    if (tokens[1] == "pull-request") {
+
+        if (tokenCount == 3 && tokens[2] == "--list") {
+            if (!pullRequestService.list()) {
+                std::cout << "Error: Failed to list pull requests.\n";
+            }
+            return true;
+        }
+
+        if (tokenCount == 4 && tokens[2] == "--reject") {
+            try {
+                int id = std::stoi(tokens[3]);
+                if (pullRequestService.reject(id)) {
+                    std::cout << "Pull request rejected successfully.\n";
+                }
+                else {
+                    std::cout << "Error: Failed to reject pull request.\n";
+                }
+            }
+            catch (const std::exception&) {
+                std::cout << "Error: Invalid pull request ID.\n";
+            }
+            return true;
+        }
+
+        if (tokenCount == 4 && tokens[2] == "--accept") {
+            try {
+                int id = std::stoi(tokens[3]);
+                if (pullRequestService.accept(id)) {
+                    std::cout << "Pull request accepted successfully.\n";
+                }
+                else {
+                    std::cout << "Error: Failed to accept pull request.\n";
+                }
+            }
+            catch (const std::exception&) {
+                std::cout << "Error: Invalid pull request ID.\n";
+            }
+            return true;
+        }
+
+        if (tokenCount == 6 && tokens[4] == "-m") {
+            if (pullRequestService.create(tokens[2], tokens[3], tokens[5])) {
+                std::cout << "Pull request created successfully.\n";
+            }
+            else {
+                std::cout << "Error: Failed to create pull request.\n";
+            }
+            return true;
+        }
+
+        std::cout
+            << "Usage: git pull-request <source> <target> -m \"title\"\n"
+            << "   or: git pull-request --list\n"
+            << "   or: git pull-request --reject <id>\n"
+            << "   or: git pull-request --accept <id>\n";
         return true;
     }
 

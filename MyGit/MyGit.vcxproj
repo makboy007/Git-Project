@@ -147,6 +147,7 @@
     <ClCompile Include="..\Core\Config.cpp" />
     <ClCompile Include="..\Core\Conflict.cpp" />
     <ClCompile Include="..\Core\MergeState.cpp" />
+    <ClCompile Include="..\Core\PullRequest.cpp" />
     <ClCompile Include="..\Core\RefTable.cpp" />
     <ClCompile Include="..\Core\Repository.cpp" />
     <ClCompile Include="..\Core\StagingArea.cpp" />
@@ -158,6 +159,7 @@
     <ClCompile Include="..\Services\ConfigService.cpp" />
     <ClCompile Include="..\Services\HistoryService.cpp" />
     <ClCompile Include="..\Services\MergeService.cpp" />
+    <ClCompile Include="..\Services\PullRequestService.cpp" />
     <ClCompile Include="..\Services\RemoteService.cpp" />
     <ClCompile Include="..\Services\RepositoryService.cpp" />
     <ClCompile Include="..\Services\RestoreService.cpp" />
@@ -165,6 +167,7 @@
     <ClCompile Include="..\Services\WorkspaceService.cpp" />
     <ClCompile Include="..\Storage\ConfigStorage.cpp" />
     <ClCompile Include="..\Storage\FileManager.cpp" />
+    <ClCompile Include="..\Storage\PullRequestStorage.cpp" />
     <ClCompile Include="..\Storage\RemoteStorage.cpp" />
     <ClCompile Include="..\Storage\RepositoryStorage.cpp" />
     <ClCompile Include="..\test\RepositoryStorageTest.cpp">
@@ -186,6 +189,7 @@
     <ClInclude Include="..\Core\IConfigDataSource.h" />
     <ClInclude Include="..\Core\IRepositoryDataSource.h" />
     <ClInclude Include="..\Core\MergeState.h" />
+    <ClInclude Include="..\Core\PullRequest.h" />
     <ClInclude Include="..\Core\RefTable.h" />
     <ClInclude Include="..\Core\Repository.h" />
     <ClInclude Include="..\Core\StagingArea.h" />
@@ -202,6 +206,7 @@
     <ClInclude Include="..\Services\ConfigService.h" />
     <ClInclude Include="..\Services\HistoryService.h" />
     <ClInclude Include="..\Services\MergeService.h" />
+    <ClInclude Include="..\Services\PullRequestService.h" />
     <ClInclude Include="..\Services\RemoteService.h" />
     <ClInclude Include="..\Services\RepositoryService.h" />
     <ClInclude Include="..\Services\RestoreService.h" />
@@ -209,6 +214,7 @@
     <ClInclude Include="..\Services\WorkspaceService.h" />
     <ClInclude Include="..\Storage\ConfigStorage.h" />
     <ClInclude Include="..\Storage\FileManager.h" />
+    <ClInclude Include="..\Storage\PullRequestStorage.h" />
     <ClInclude Include="..\Storage\RemoteStorage.h" />
     <ClInclude Include="..\Storage\RepositoryStorage.h" />
     <ClInclude Include="..\View\CLI.h" />

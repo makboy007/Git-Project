@@ -169,6 +169,9 @@ void CLI::showHelp() const {
     std::cout << "git clone <remote_path> <local_path>\n";
     std::cout << "    Clone a repository and switch to the new local repository.\n\n";
 
+    std::cout << "git push <branch_name>\n";
+    std::cout << "    Send new commits of a branch to the remote repository.\n\n";
+
     std::cout << "===================================\n\n";
 }
 
@@ -430,6 +433,23 @@ bool CLI::executeCommand(
             std::cout << "Error: Failed to save remote path.\n";
         }
 
+        return true;
+    }
+
+    // دستور git push
+    if (tokens[1] == "push") {
+        if (tokenCount != 3) {
+            std::cout << "Usage: git push <branch_name>\n";
+            return true;
+        }
+
+        if (remoteService.push(tokens[2])) {
+            std::cout << "Push completed successfully.\n";
+        }
+        else {
+            std::cout << "Error: Push failed. Check the remote path, branch, "
+                << "and remote history.\n";
+        }
         return true;
     }
 

@@ -58,6 +58,9 @@ public:
         const string& sourcePath,
         const string& destinationPath
     );
+
+    // ارسال کامیت‌های جدید یک شاخه به مخزن ریموت
+    bool push(const string& branchName);
 };
 
 #endif

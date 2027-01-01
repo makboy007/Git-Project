@@ -51,6 +51,20 @@ public:
         const string& branchName
     ) const;
 
+    // آماده‌سازی یک مخزن ریموت خالی
+    bool prepareRemote(const string& path) const;
+
+    // بررسی وجود کامیت در مخزن
+    bool hasCommit(const string& repositoryPath, const string& commitId) const;
+
+    // دریافت HEAD یک شاخه از مخزن
+    bool getBranchHead(const string& repositoryPath,
+        const string& branchName, string& commitId) const;
+
+    // ایجاد یا به‌روزرسانی اطلاعات شاخه با حفظ فراداده مبدأ
+    bool updateBranch(const string& sourcePath,
+        const string& destinationPath, const string& branchName) const;
+
 };
 
 #endif

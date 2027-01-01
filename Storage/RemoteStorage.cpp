@@ -2,6 +2,8 @@
 
 #include <filesystem>
 #include <cctype>
+#include <fstream>
+#include <iomanip>
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -300,6 +302,89 @@ bool RemoteStorage::copyBranch(
     }
     catch (const fs::filesystem_error&) {
 
+        return false;
+    }
+}
+
+// --------------------------------------------------
+// Prepare Empty Remote Repository
+// --------------------------------------------------
+
+bool RemoteStorage::prepareRemote(const string& path) const {
+    if (!isValidPath(path)) return false;
+
+    try {
+        fs::path root(path);
+        if (fs::exists(root)) {
+            if (!fs::is_directory(root) || !isDirectoryEmpty(path))
+                return isRepository(path);
+        }
+        else {
+            fs::create_directories(root);
+        }
+
+        fs::path meta = root / ".mygit";
+        fs::create_directories(meta / "commits");
+        fs::create_directories(meta / "refs" / "heads");
+        fs::create_directories(meta / "staging");
+        fs::create_directories(meta / "pull-requests");
+
+        ofstream head(meta / "HEAD");
+        ofstream config(meta / "config");
+        ofstream merge(meta / "MERGE_STATE");
+        return head.good() && config.good() && merge.good();
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+}
+
+bool RemoteStorage::hasCommit(
+    const string& repositoryPath, const string& commitId
+) const {
+    if (!isRepository(repositoryPath) || !isValidIdentifier(commitId))
+        return false;
+    return fs::is_directory(fs::path(repositoryPath) / ".mygit" / "commits" / commitId);
+}
+
+bool RemoteStorage::getBranchHead(
+    const string& repositoryPath, const string& branchName,
+    string& commitId
+) const {
+    commitId.clear();
+    if (!isRepository(repositoryPath) || !isValidIdentifier(branchName))
+        return false;
+
+    try {
+        ifstream input(fs::path(repositoryPath) / ".mygit" / "refs" / "heads" / branchName);
+        if (!input) return false;
+        string format;
+        int version = 0;
+        string parent, fork;
+        input >> format >> version >> quoted(commitId) >> quoted(parent) >> quoted(fork);
+        return input.good() || input.eof() ?
+            (format == "MYGIT_BRANCH" && version == 1) : false;
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+}
+
+bool RemoteStorage::updateBranch(
+    const string& sourcePath, const string& destinationPath,
+    const string& branchName
+) const {
+    if (!isRepository(sourcePath) || !isRepository(destinationPath) ||
+        !isValidIdentifier(branchName)) return false;
+
+    fs::path source = fs::path(sourcePath) / ".mygit" / "refs" / "heads" / branchName;
+    fs::path destination = fs::path(destinationPath) / ".mygit" / "refs" / "heads" / branchName;
+    try {
+        if (!fs::is_regular_file(source)) return false;
+        fs::copy_file(source, destination, fs::copy_options::overwrite_existing);
+        return true;
+    }
+    catch (const fs::filesystem_error&) {
         return false;
     }
 }

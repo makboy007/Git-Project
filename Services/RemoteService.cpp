@@ -137,3 +137,123 @@ bool RemoteService::cloneRepository(
         return false;
     }
 }
+
+
+// --------------------------------------------------
+// Push
+// --------------------------------------------------
+
+bool RemoteService::push(const string& branchName) {
+    if (!configService.hasRemote() || !isValidPath(branchName))
+        return false;
+
+    if (!repository.hasBranch(branchName))
+        return false;
+
+    string remotePath = configService.getRemotePath();
+    fs::path remote = fs::absolute(remotePath).lexically_normal();
+    fs::path local = fs::absolute(activeProjectPath).lexically_normal();
+    if (remote == local) return false;
+
+    try {
+        // مقصد باید مخزن معتبر یا پوشه خالی/ناموجود باشد.
+        if (!fs::exists(remote) ||
+            (fs::is_directory(remote) &&
+             fs::directory_iterator(remote) == fs::directory_iterator())) {
+            if (!remoteStorage.prepareRemote(remote.string())) return false;
+        }
+        else if (!remoteStorage.isRepository(remote.string())) {
+            return false;
+        }
+
+        string localHead;
+        if (!repository.getHeadCommitId(branchName, localHead)) return false;
+
+        string remoteHead;
+        bool remoteBranchExists = remoteStorage.getBranchHead(
+            remote.string(), branchName, remoteHead
+        );
+
+        // اگر شاخه ریموت وجود ندارد، کامیت‌های شاخه محلی از ابتدا ارسال می‌شوند.
+        // در غیر این صورت باید HEAD ریموت در زنجیره والدهای شاخه محلی باشد.
+        string* pending = nullptr;
+        int count = 0;
+        string cursor = localHead;
+        bool foundCommon = remoteHead.empty() || !remoteBranchExists;
+
+        while (!cursor.empty()) {
+            if (remoteStorage.hasCommit(remote.string(), cursor)) {
+                if (cursor == remoteHead || remoteHead.empty()) {
+                    foundCommon = true;
+                    break;
+                }
+            }
+
+            Commit* commit = repository.getCommit(cursor);
+            if (commit == nullptr) {
+                delete[] pending;
+                return false;
+            }
+
+            string parent = commit->getParentCommitId();
+            string* grown = new string[count + 1];
+            for (int i = 0; i < count; ++i) grown[i] = pending[i];
+            grown[count++] = cursor;
+            delete[] pending;
+            pending = grown;
+
+            if (!remoteHead.empty() && cursor == remoteHead) {
+                foundCommon = true;
+                break;
+            }
+            cursor = parent;
+            if (count > repository.getCommitCount()) {
+                delete[] pending;
+                return false;
+            }
+        }
+
+        // وجود HEAD ریموت خارج از تاریخچه شاخه محلی به معنی non-fast-forward است.
+        if (!remoteHead.empty()) {
+            foundCommon = false;
+            cursor = localHead;
+            int checked = 0;
+            while (!cursor.empty() && checked <= repository.getCommitCount()) {
+                if (cursor == remoteHead) { foundCommon = true; break; }
+                Commit* c = repository.getCommit(cursor);
+                if (c == nullptr) break;
+                cursor = c->getParentCommitId();
+                ++checked;
+            }
+        }
+
+        if (!foundCommon) {
+            delete[] pending;
+            return false;
+        }
+
+        // pending از جدید به قدیم جمع شده؛ ارسال از قدیم به جدید انجام می‌شود.
+        for (int i = count - 1; i >= 0; --i) {
+            if (!remoteStorage.hasCommit(remote.string(), pending[i]) &&
+                !remoteStorage.copyCommit(local.string(), remote.string(), pending[i])) {
+                delete[] pending;
+                return false;
+            }
+        }
+        delete[] pending;
+
+        // اطلاعات والد و نقطه انشعاب شاخه نیز از مخزن محلی کپی می‌شود.
+        if (!remoteBranchExists) {
+            if (!remoteStorage.copyBranch(local.string(), remote.string(), branchName))
+                return false;
+        }
+        else if (!remoteStorage.updateBranch(local.string(), remote.string(), branchName)) {
+            return false;
+        }
+
+        return true;
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+}

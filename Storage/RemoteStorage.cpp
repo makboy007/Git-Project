@@ -388,3 +388,76 @@ bool RemoteStorage::updateBranch(
         return false;
     }
 }
+
+
+bool RemoteStorage::hasBranch(
+    const string& repositoryPath, const string& branchName
+) const {
+    if (!isRepository(repositoryPath) || !isValidIdentifier(branchName))
+        return false;
+
+    return fs::is_regular_file(fs::path(repositoryPath) / ".mygit" /
+        "refs" / "heads" / branchName);
+}
+
+bool RemoteStorage::getBranchInfo(
+    const string& repositoryPath, const string& branchName,
+    string& parentBranchName, string& forkCommitId
+) const {
+    parentBranchName.clear();
+    forkCommitId.clear();
+
+    if (!isRepository(repositoryPath) || !isValidIdentifier(branchName))
+        return false;
+
+    try {
+        ifstream input(fs::path(repositoryPath) / ".mygit" / "refs" /
+            "heads" / branchName);
+        if (!input) return false;
+
+        string format;
+        int version = 0;
+        string headCommitId;
+        if (!(input >> format >> version) || format != "MYGIT_BRANCH" || version != 1)
+            return false;
+        if (!(input >> quoted(headCommitId) >> quoted(parentBranchName) >> quoted(forkCommitId)))
+            return false;
+        return true;
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+}
+
+bool RemoteStorage::getCommitParentId(
+    const string& repositoryPath, const string& commitId,
+    string& parentCommitId
+) const {
+    parentCommitId.clear();
+    if (!isRepository(repositoryPath) || !isValidIdentifier(commitId))
+        return false;
+
+    try {
+        ifstream input(fs::path(repositoryPath) / ".mygit" / "commits" /
+            commitId / "metadata");
+        if (!input) return false;
+
+        string format;
+        int version = 0;
+        string storedId, message, author, email, secondParent;
+        long long timestamp = 0;
+        int fileCount = 0;
+
+        if (!(input >> format >> version) || format != "MYGIT_COMMIT" || version != 1)
+            return false;
+        if (!(input >> quoted(storedId) >> quoted(message) >> quoted(author) >>
+            quoted(email) >> timestamp >> quoted(parentCommitId) >>
+            quoted(secondParent) >> fileCount))
+            return false;
+
+        return storedId == commitId && fileCount >= 0;
+    }
+    catch (const fs::filesystem_error&) {
+        return false;
+    }
+}

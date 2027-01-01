@@ -172,6 +172,9 @@ void CLI::showHelp() const {
     std::cout << "git push <branch_name>\n";
     std::cout << "    Send new commits of a branch to the remote repository.\n\n";
 
+    std::cout << "git pull <branch_name>\n";
+    std::cout << "    Receive new commits of a branch from the remote repository.\n\n";
+
     std::cout << "===================================\n\n";
 }
 
@@ -449,6 +452,23 @@ bool CLI::executeCommand(
         else {
             std::cout << "Error: Push failed. Check the remote path, branch, "
                 << "and remote history.\n";
+        }
+        return true;
+    }
+
+    // دستور git pull
+    if (tokens[1] == "pull") {
+        if (tokenCount != 3) {
+            std::cout << "Usage: git pull <branch_name>\n";
+            return true;
+        }
+
+        if (remoteService.pull(tokens[2])) {
+            std::cout << "Pull completed successfully.\n";
+        }
+        else {
+            std::cout << "Error: Pull failed. Check the remote branch and make sure "
+                << "the Working Area and Staging are clean and there are no local commits to push.\n";
         }
         return true;
     }

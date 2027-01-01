@@ -61,6 +61,9 @@ public:
 
     // ارسال کامیت‌های جدید یک شاخه به مخزن ریموت
     bool push(const string& branchName);
+
+    // دریافت تغییرات یک شاخه از مخزن ریموت
+    bool pull(const string& branchName);
 };
 
 #endif

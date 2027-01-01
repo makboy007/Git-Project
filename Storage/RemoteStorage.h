@@ -65,6 +65,17 @@ public:
     bool updateBranch(const string& sourcePath,
         const string& destinationPath, const string& branchName) const;
 
+    // بررسی وجود شاخه در مخزن
+    bool hasBranch(const string& repositoryPath, const string& branchName) const;
+
+    // دریافت اطلاعات والد و نقطه انشعاب شاخه
+    bool getBranchInfo(const string& repositoryPath, const string& branchName,
+        string& parentBranchName, string& forkCommitId) const;
+
+    // دریافت شناسه کامیت والد
+    bool getCommitParentId(const string& repositoryPath, const string& commitId,
+        string& parentCommitId) const;
+
 };
 
 #endif

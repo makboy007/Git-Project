@@ -1,6 +1,9 @@
+
 #include "ConfigStorage.h"
 
 #include "FileManager.h"
+
+#include <sstream>
 
 ConfigStorage::ConfigStorage(const string& projectPath) {
     configPath = projectPath + "/.mygit/config";
@@ -8,14 +11,11 @@ ConfigStorage::ConfigStorage(const string& projectPath) {
 
 bool ConfigStorage::saveConfig(const Config& config) const {
 
-    if (!config.hasAuthor()) {
-        return false;
-    }
-
     string content;
 
     content += "authorName=" + config.getAuthorName() + "\n";
     content += "authorEmail=" + config.getAuthorEmail() + "\n";
+    content += "remotePath=" + config.getRemotePath() + "\n";
 
     return FileManager::writeFile(configPath, content);
 }
@@ -30,36 +30,81 @@ bool ConfigStorage::loadConfig(Config& config) const {
 
     string authorName;
     string authorEmail;
+    string remotePath;
 
-    size_t namePosition = content.find("authorName=");
-    size_t emailPosition = content.find("authorEmail=");
+    bool hasName = false;
+    bool hasEmail = false;
+    bool hasRemotePath = false;
 
-    if (namePosition == string::npos ||
-        emailPosition == string::npos) {
+    istringstream input(content);
+    string line;
+
+    while (getline(input, line)) {
+
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+
+        size_t separator = line.find('=');
+
+        if (separator == string::npos) {
+            continue;
+        }
+
+        string key = line.substr(0, separator);
+        string value = line.substr(separator + 1);
+
+        if (key == "authorName") {
+            authorName = value;
+            hasName = true;
+        }
+        else if (key == "authorEmail") {
+            authorEmail = value;
+            hasEmail = true;
+        }
+        else if (key == "remotePath") {
+            remotePath = value;
+            hasRemotePath = true;
+        }
+    }
+
+    // بررسی معتبر بودن اطلاعات نویسنده
+    if (hasName != hasEmail) {
         return false;
     }
 
-    namePosition += string("authorName=").length();
-    emailPosition += string("authorEmail=").length();
+    if (hasName &&
+        (!authorName.empty() || !authorEmail.empty())) {
 
-    size_t nameEnd = content.find('\n', namePosition);
-    size_t emailEnd = content.find('\n', emailPosition);
+        if (authorName.empty() ||
+            authorEmail.find('@') == string::npos) {
+            return false;
+        }
+    }
 
-    authorName = content.substr(
-        namePosition,
-        nameEnd == string::npos
-        ? string::npos
-        : nameEnd - namePosition
-    );
+    // بررسی معتبر بودن مسیر ریموت
+    if (hasRemotePath && remotePath.empty()) {
+        return false;
+    }
 
-    authorEmail = content.substr(
-        emailPosition,
-        emailEnd == string::npos
-        ? string::npos
-        : emailEnd - emailPosition
-    );
+    // ساخت تنظیمات بازیابی‌شده
+    Config loadedConfig;
 
-    return config.setAuthor(authorName, authorEmail);
+    if (hasName && !authorName.empty()) {
+        if (!loadedConfig.setAuthor(authorName, authorEmail)) {
+            return false;
+        }
+    }
+
+    if (hasRemotePath) {
+        if (!loadedConfig.setRemotePath(remotePath)) {
+            return false;
+        }
+    }
+
+    config = loadedConfig;
+
+    return true;
 }
 
 bool ConfigStorage::configExists() const {

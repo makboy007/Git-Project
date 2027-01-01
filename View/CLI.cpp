@@ -169,12 +169,12 @@ void CLI::showHelp() const {
 // Status
 // --------------------------------------------------
 
+
 void CLI::showStatus() const {
 
     MyArrayList<WorkspaceFileStatus> files;
 
     if (!workspaceService.getChangedFiles(files)) {
-
         std::cout << "Error: Failed to scan workspace.\n";
         return;
     }
@@ -182,20 +182,57 @@ void CLI::showStatus() const {
     MyArrayList<StagedFileStatus> stagedFiles;
 
     if (!stagingService.getStagedFiles(stagedFiles)) {
-
         std::cout << "Error: Failed to read staging area.\n";
         return;
     }
 
-    std::cout << "\nChanges in Working Area:\n";
-
-    if (files.size() == 0) {
-        std::cout << "  No changes.\n";
-    }
+    // جدا کردن تغییرات Stage نشده
+    MyArrayList<WorkspaceFileStatus> unstagedFiles;
 
     for (int i = 0; i < files.size(); i++) {
 
         WorkspaceFileStatus file = files.get(i);
+
+        bool alreadyStaged = false;
+
+        for (int j = 0; j < stagedFiles.size(); j++) {
+
+            StagedFileStatus staged = stagedFiles.get(j);
+
+            if (file.path != staged.path) {
+                continue;
+            }
+
+            if (staged.changeType == ChangeType::DELETED &&
+                file.changeType == WorkspaceChangeType::DELETED) {
+
+                alreadyStaged = true;
+                break;
+            }
+
+            if (staged.changeType != ChangeType::DELETED &&
+                staged.contentHash == file.contentHash) {
+
+                alreadyStaged = true;
+                break;
+            }
+        }
+
+        if (!alreadyStaged) {
+            unstagedFiles.add(file);
+        }
+    }
+
+    // نمایش Working Area
+    std::cout << "\nChanges in Working Area:\n";
+
+    if (unstagedFiles.size() == 0) {
+        std::cout << "  No changes.\n";
+    }
+
+    for (int i = 0; i < unstagedFiles.size(); i++) {
+
+        WorkspaceFileStatus file = unstagedFiles.get(i);
 
         std::cout << "  ";
 
@@ -217,6 +254,7 @@ void CLI::showStatus() const {
         std::cout << file.path << "\n";
     }
 
+    // نمایش Staging Area
     std::cout << "\nChanges in Staging Area:\n";
 
     if (stagedFiles.size() == 0) {
@@ -249,6 +287,7 @@ void CLI::showStatus() const {
 
     std::cout << "\n";
 }
+
 
 
 // --------------------------------------------------

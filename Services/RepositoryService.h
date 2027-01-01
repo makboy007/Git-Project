@@ -53,6 +53,10 @@ public:
     // پاک کردن وضعیت Merge
     bool clearMergeState() const;
 
+    // ذخیره و بازیابی اطلاعات Staging
+    bool saveStagingData(const std::string& content) const;
+    bool loadStagingData(std::string& content) const;
+
 
 };
 

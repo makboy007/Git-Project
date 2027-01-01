@@ -46,6 +46,10 @@ public:
 
     virtual bool clearMergeState() const = 0;
 
+    // ذخیره و بازیابی اطلاعات ناحیه Staging
+    virtual bool saveStagingData(const std::string& content) const = 0;
+    virtual bool loadStagingData(std::string& content) const = 0;
+
     virtual int getCommitCount() const = 0;
 
     virtual bool getCommitIds(

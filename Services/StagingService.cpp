@@ -1,5 +1,8 @@
 
 #include "StagingService.h"
+#include "RepositoryService.h"
+#include <sstream>
+#include <iomanip>
 
 #include "../Storage/FileManager.h"
 
@@ -12,11 +15,40 @@ namespace fs = std::filesystem;
 StagingService::StagingService(
     Repository& repository,
     WorkspaceService& workspaceService,
+    RepositoryService& repositoryService,
     const std::string& workspacePath
 )
     : repository(repository),
     workspaceService(workspaceService),
+    repositoryService(repositoryService),
     workspacePath(workspacePath) {
+}
+
+// --------------------------------------------------
+// Save current Staging Area
+// --------------------------------------------------
+
+bool StagingService::saveCurrentStaging() const {
+    const StagingArea& staging = repository.getStagingArea();
+    const int count = staging.getEntryCount();
+
+    std::string* paths = count > 0 ? new std::string[count] : nullptr;
+    StagingEntry* entries = count > 0 ? new StagingEntry[count] : nullptr;
+
+    if (count > 0) {
+        staging.getEntries().copyInOrder(paths, entries);
+    }
+
+    std::ostringstream output;
+    for (int i = 0; i < count; ++i) {
+        output << static_cast<int>(entries[i].changeType) << ' '
+               << std::quoted(entries[i].contentHash) << ' '
+               << std::quoted(paths[i]) << '\n';
+    }
+
+    delete[] paths;
+    delete[] entries;
+    return repositoryService.saveStagingData(output.str());
 }
 
 // --------------------------------------------------
@@ -61,33 +93,46 @@ bool StagingService::addFile(
         return false;
     }
 
+    Commit* currentCommit =
+        repository.getCurrentCommit();
+
+    // بررسی وجود فایل در آخرین Commit
+    bool isTracked =
+        currentCommit != nullptr &&
+        currentCommit->hasFile(relativePath);
+
     std::string contentHash;
 
+    // اگر فایل در Workspace وجود نداشت،
+    // بررسی می‌کنیم که آیا حذف شده است یا خیر.
     if (!workspaceService.getFileHash(
         relativePath,
+        contentHash
+    )) {
+
+        if (isTracked) {
+            return stageDeletedFile(relativePath);
+        }
+
+        return false;
+    }
+
+    ChangeType type = ChangeType::ADDED;
+
+    if (isTracked) {
+        type = ChangeType::MODIFIED;
+    }
+
+    if (!repository.getStagingArea().addEntry(
+        relativePath,
+        type,
         contentHash
     )) {
         return false;
     }
 
-    Commit* currentCommit =
-        repository.getCurrentCommit();
-
-    ChangeType type = ChangeType::ADDED;
-
-    if (currentCommit != nullptr &&
-        currentCommit->hasFile(relativePath)) {
-
-        type = ChangeType::MODIFIED;
-    }
-
-    return repository.getStagingArea().addEntry(
-        relativePath,
-        type,
-        contentHash
-    );
+    return saveCurrentStaging();
 }
-
 // --------------------------------------------------
 // Add all workspace changes to Staging
 // --------------------------------------------------
@@ -140,7 +185,7 @@ bool StagingService::addAll() {
         }
     }
 
-    return true;
+    return saveCurrentStaging();
 }
 
 // --------------------------------------------------
@@ -172,11 +217,12 @@ bool StagingService::stageDeletedFile(
         return false;
     }
 
-    return repository.getStagingArea().addEntry(
-        relativePath,
-        ChangeType::DELETED,
-        ""
-    );
+    if (!repository.getStagingArea().addEntry(
+        relativePath, ChangeType::DELETED, "")) {
+        return false;
+    }
+
+    return saveCurrentStaging();
 }
 
 // --------------------------------------------------
@@ -191,9 +237,11 @@ bool StagingService::removeFile(
         return false;
     }
 
-    return repository.getStagingArea().removeEntry(
-        relativePath
-    );
+    if (!repository.getStagingArea().removeEntry(relativePath)) {
+        return false;
+    }
+
+    return saveCurrentStaging();
 }
 
 // --------------------------------------------------
@@ -203,6 +251,7 @@ bool StagingService::removeFile(
 void StagingService::clearStaging() {
 
     repository.getStagingArea().clear();
+    saveCurrentStaging();
 }
 
 // --------------------------------------------------

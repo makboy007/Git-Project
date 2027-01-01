@@ -134,6 +134,10 @@ public:
     // پاک کردن وضعیت Merge
     bool clearMergeState() const override;
 
+    // ذخیره و بازیابی اطلاعات Staging
+    bool saveStagingData(const string& content) const override;
+    bool loadStagingData(string& content) const override;
+
 
 };
 

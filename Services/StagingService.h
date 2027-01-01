@@ -9,6 +9,8 @@
 #include "../DataStructures/MyArrayList.h"
 #include "WorkspaceService.h"
 
+class RepositoryService;
+
 // اطلاعات هر فایل موجود در Staging Area
 struct StagedFileStatus {
 
@@ -39,6 +41,7 @@ private:
 
     Repository& repository;
     WorkspaceService& workspaceService;
+    RepositoryService& repositoryService;
     std::string workspacePath;
 
     // بررسی اعتبار مسیر نسبی
@@ -46,10 +49,14 @@ private:
         const std::string& path
     ) const;
 
+    // ذخیره وضعیت فعلی Staging روی دیسک
+    bool saveCurrentStaging() const;
+
 public:
     StagingService(
         Repository& repository,
         WorkspaceService& workspaceService,
+        RepositoryService& repositoryService,
         const std::string& workspacePath
     );
 

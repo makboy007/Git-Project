@@ -1,4 +1,7 @@
 #include "RepositoryService.h"
+#include <sstream>
+#include <iomanip>
+#include "../Core/StagingArea.h"
 
 RepositoryService::RepositoryService(Repository& repo,
     IRepositoryDataSource& source) : repository(repo), dataSource(source) {}
@@ -112,6 +115,41 @@ bool RepositoryService::load() {
         }
         else {
             ok = repository.checkoutBranch(headValue);
+        }
+    }
+
+    // بازیابی اطلاعات Staging پس از بازیابی شاخه و HEAD
+    if (ok) {
+        std::string stagingContent;
+        if (!dataSource.loadStagingData(stagingContent)) {
+            ok = false;
+        }
+        else {
+            StagingArea& staging = repository.getStagingArea();
+            staging.clear();
+
+            std::istringstream input(stagingContent);
+            std::string line;
+            while (std::getline(input, line)) {
+                if (line.empty()) continue;
+
+                std::istringstream row(line);
+                int typeValue = -1;
+                std::string hash;
+                std::string path;
+
+                if (!(row >> typeValue >> std::quoted(hash) >> std::quoted(path)) ||
+                    typeValue < 0 || typeValue > 2 || path.empty()) {
+                    ok = false;
+                    break;
+                }
+
+                ChangeType type = static_cast<ChangeType>(typeValue);
+                if (!staging.addEntry(path, type, hash)) {
+                    ok = false;
+                    break;
+                }
+            }
         }
     }
 
@@ -241,3 +279,16 @@ bool RepositoryService::clearMergeState() const {
     return dataSource.clearMergeState();
 }
 
+
+
+// --------------------------------------------------
+// Staging Persistence
+// --------------------------------------------------
+
+bool RepositoryService::saveStagingData(const std::string& content) const {
+    return dataSource.saveStagingData(content);
+}
+
+bool RepositoryService::loadStagingData(std::string& content) const {
+    return dataSource.loadStagingData(content);
+}

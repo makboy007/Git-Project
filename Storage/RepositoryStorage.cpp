@@ -909,3 +909,34 @@ bool RepositoryStorage::clearMergeState() const {
     return FileManager::removeFile(path);
 }
 
+
+
+// --------------------------------------------------
+// Save Staging Data
+// --------------------------------------------------
+
+bool RepositoryStorage::saveStagingData(const string& content) const {
+    if (!isInitialized()) return false;
+
+    const string stagingDirectory = repositoryPath + "/staging";
+    if (!FileManager::createDirectories(stagingDirectory)) return false;
+
+    return FileManager::writeFile(stagingDirectory + "/index", content);
+}
+
+// --------------------------------------------------
+// Load Staging Data
+// --------------------------------------------------
+
+bool RepositoryStorage::loadStagingData(string& content) const {
+    content.clear();
+    if (!isInitialized()) return false;
+
+    const string indexPath = repositoryPath + "/staging/index";
+
+    // نبودن فایل index به معنی Staging خالی است.
+    if (!FileManager::exists(indexPath)) return true;
+    if (!FileManager::isFile(indexPath)) return false;
+
+    return FileManager::readFile(indexPath, content);
+}

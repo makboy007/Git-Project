@@ -13,6 +13,7 @@
 #include "../Services/HistoryService.h"
 #include "../Services/BranchService.h"
 #include "../Services/MergeService.h"
+#include "../Services/RemoteService.h"
 
 #include "../View/CLI.h"
 
@@ -26,37 +27,67 @@ int main() {
     ConfigService configService(config, configStorage);
     RepositoryService repositoryService(repository, repositoryStorage);
 
+    // ???? ????? ?????? ???? ?????
+    RemoteService remoteService(configService);
+
     WorkspaceService workspaceService(repository, ".");
+
     StagingService stagingService(
-        repository, workspaceService, repositoryService, "."
+        repository,
+        workspaceService,
+        repositoryService,
+        "."
     );
 
     CommitService commitService(
-        repository, repositoryService, stagingService
+        repository,
+        repositoryService,
+        stagingService
     );
 
     RestoreService restoreService(
-        repository, repositoryStorage, stagingService, "."
+        repository,
+        repositoryStorage,
+        stagingService,
+        "."
     );
 
     HistoryService historyService(repository);
 
     BranchService branchService(
-        repository, repositoryService, repositoryStorage,
-        workspaceService, stagingService, restoreService
+        repository,
+        repositoryService,
+        repositoryStorage,
+        workspaceService,
+        stagingService,
+        restoreService
     );
 
     MergeService mergeService(
-        repository, repositoryService, workspaceService,
-        stagingService, commitService, restoreService, configService
+        repository,
+        repositoryService,
+        workspaceService,
+        stagingService,
+        commitService,
+        restoreService,
+        configService
     );
 
+    // ???? CLI ????? ?? ????? ?????
     CLI cli(
-        configService, repositoryService, workspaceService,
-        stagingService, commitService, restoreService,
-        historyService, branchService, mergeService
+        configService,
+        repositoryService,
+        workspaceService,
+        stagingService,
+        commitService,
+        restoreService,
+        historyService,
+        branchService,
+        mergeService,
+        remoteService
     );
 
     cli.run();
+
     return 0;
 }

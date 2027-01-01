@@ -11,6 +11,7 @@
 #include "../Services/HistoryService.h"
 #include "../Services/BranchService.h"
 #include "../Services/MergeService.h"
+#include "../Services/RemoteService.h"
 
 #include <string>
 
@@ -28,6 +29,7 @@ private:
     HistoryService& historyService;
     BranchService& branchService;
     MergeService& mergeService;
+    RemoteService& remoteService;
 
     bool repositoryReady;
 
@@ -57,7 +59,8 @@ public:
         RestoreService& restoreService,
         HistoryService& historyService,
         BranchService& branchService,
-        MergeService& mergeService
+        MergeService& mergeService,
+        RemoteService& remoteService
     );
 
     void run();

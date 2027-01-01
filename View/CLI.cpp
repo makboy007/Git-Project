@@ -12,7 +12,8 @@ CLI::CLI(
     RestoreService& restoreService,
     HistoryService& historyService,
     BranchService& branchService,
-    MergeService& mergeService
+    MergeService& mergeService,
+    RemoteService& remoteService
 )
     : configService(configService),
     repositoryService(repositoryService),
@@ -23,6 +24,7 @@ CLI::CLI(
     historyService(historyService),
     branchService(branchService),
     mergeService(mergeService),
+    remoteService(remoteService),
     repositoryReady(false) {
 }
 
@@ -160,6 +162,9 @@ void CLI::showHelp() const {
 
     std::cout << "git resolve <file> --use <ours|theirs|manual>\n";
     std::cout << "    Resolve a merge conflict.\n\n";
+
+    std::cout << "git remote <remote_path>\n";
+    std::cout << "    Set the local remote repository path.\n\n";
 
     std::cout << "===================================\n\n";
 }
@@ -383,6 +388,24 @@ bool CLI::executeCommand(
         std::cout
             << "Error: Repository is not initialized. "
             << "Run 'git init' first.\n";
+
+        return true;
+    }
+
+    // دستور git remote
+    if (tokens[1] == "remote") {
+
+        if (tokenCount != 3) {
+            std::cout << "Usage: git remote <remote_path>\n";
+            return true;
+        }
+
+        if (remoteService.setRemote(tokens[2])) {
+            std::cout << "Remote path saved successfully.\n";
+        }
+        else {
+            std::cout << "Error: Failed to save remote path.\n";
+        }
 
         return true;
     }

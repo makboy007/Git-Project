@@ -89,11 +89,6 @@ bool ConfigStorage::loadConfig(Config& config) const {
         }
     }
 
-    // بررسی معتبر بودن مسیر ریموت
-    if (hasRemotePath && remotePath.empty()) {
-        return false;
-    }
-
     // ساخت تنظیمات بازیابی‌شده
     Config loadedConfig;
 
@@ -103,7 +98,7 @@ bool ConfigStorage::loadConfig(Config& config) const {
         }
     }
 
-    if (hasRemotePath) {
+    if (hasRemotePath && !remotePath.empty()) {
         if (!loadedConfig.setRemotePath(remotePath)) {
             return false;
         }

@@ -1,4 +1,3 @@
-
 #include "../Core/Config.h"
 #include "../Core/Repository.h"
 
@@ -18,6 +17,7 @@
 #include "../Services/MergeService.h"
 #include "../Services/RemoteService.h"
 #include "../Services/PullRequestService.h"
+#include "../Services/RevertService.h"
 
 #include "../View/CLI.h"
 
@@ -84,6 +84,14 @@ int main() {
         remoteStorage
     );
 
+    RevertService revertService(
+        repositoryService,
+        workspaceService,
+        stagingService,
+        commitService,
+        configService
+    );
+
     CLI cli(
         configService,
         repositoryService,
@@ -95,10 +103,10 @@ int main() {
         branchService,
         mergeService,
         remoteService,
-        pullRequestService
+        pullRequestService,
+        revertService
     );
 
     cli.run();
-
     return 0;
 }

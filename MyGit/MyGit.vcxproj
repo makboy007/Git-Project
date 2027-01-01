@@ -163,6 +163,7 @@
     <ClCompile Include="..\Services\RemoteService.cpp" />
     <ClCompile Include="..\Services\RepositoryService.cpp" />
     <ClCompile Include="..\Services\RestoreService.cpp" />
+    <ClCompile Include="..\Services\RevertService.cpp" />
     <ClCompile Include="..\Services\StagingService.cpp" />
     <ClCompile Include="..\Services\WorkspaceService.cpp" />
     <ClCompile Include="..\Storage\ConfigStorage.cpp" />
@@ -201,6 +202,7 @@
     <ClInclude Include="..\DataStructures\MyHashMap.h" />
     <ClInclude Include="..\DataStructures\MyLinkedList.h" />
     <ClInclude Include="..\DataStructures\MyPriorityQueue.h" />
+    <ClInclude Include="..\Exceptions\VcsException.h" />
     <ClInclude Include="..\Services\BranchService.h" />
     <ClInclude Include="..\Services\CommitService.h" />
     <ClInclude Include="..\Services\ConfigService.h" />
@@ -210,6 +212,7 @@
     <ClInclude Include="..\Services\RemoteService.h" />
     <ClInclude Include="..\Services\RepositoryService.h" />
     <ClInclude Include="..\Services\RestoreService.h" />
+    <ClInclude Include="..\Services\RevertService.h" />
     <ClInclude Include="..\Services\StagingService.h" />
     <ClInclude Include="..\Services\WorkspaceService.h" />
     <ClInclude Include="..\Storage\ConfigStorage.h" />

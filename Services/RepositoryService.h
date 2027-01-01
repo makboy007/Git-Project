@@ -31,6 +31,11 @@ public:
     bool checkoutBranch(const std::string& branchName);
     bool checkoutCommit(const std::string& commitId);
 
+    // Accessors used by history-aware services such as RevertService.
+    Commit* getCommit(const std::string& commitId) const;
+    Commit* getCurrentCommit() const;
+    bool isDetachedHead() const;
+
 
     // خواندن محتوای فیزیکی یک فایل از کامیت
     bool loadFileContent(

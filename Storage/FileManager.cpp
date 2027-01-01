@@ -3,20 +3,24 @@
 
 #include <fstream>
 #include <filesystem>
+#include "../Exceptions/VcsException.h"
 
 using namespace std;
 namespace fs = std::filesystem;
 
 bool FileManager::exists(const string& path) {
-    return fs::exists(path);
+    try { return fs::exists(path); }
+    catch (const fs::filesystem_error& error) { throw StorageException(error.what()); }
 }
 
 bool FileManager::isFile(const string& path) {
-    return fs::is_regular_file(path);
+    try { return fs::is_regular_file(path); }
+    catch (const fs::filesystem_error& error) { throw StorageException(error.what()); }
 }
 
 bool FileManager::isDirectory(const string& path) {
-    return fs::is_directory(path);
+    try { return fs::is_directory(path); }
+    catch (const fs::filesystem_error& error) { throw StorageException(error.what()); }
 }
 
 bool FileManager::createDirectory(const string& path) {
@@ -24,11 +28,11 @@ bool FileManager::createDirectory(const string& path) {
         return false;
     }
 
-    if (fs::exists(path)) {
-        return fs::is_directory(path);
+    try {
+        if (fs::exists(path)) return fs::is_directory(path);
+        return fs::create_directory(path);
     }
-
-    return fs::create_directory(path);
+    catch (const fs::filesystem_error& error) { throw StorageException(error.what()); }
 }
 
 bool FileManager::createDirectories(const string& path) {
@@ -36,11 +40,11 @@ bool FileManager::createDirectories(const string& path) {
         return false;
     }
 
-    if (fs::exists(path)) {
-        return fs::is_directory(path);
+    try {
+        if (fs::exists(path)) return fs::is_directory(path);
+        return fs::create_directories(path);
     }
-
-    return fs::create_directories(path);
+    catch (const fs::filesystem_error& error) { throw StorageException(error.what()); }
 }
 
 bool FileManager::readFile(
@@ -99,8 +103,8 @@ bool FileManager::copyFile(
 
         return true;
     }
-    catch (const fs::filesystem_error&) {
-        return false;
+    catch (const fs::filesystem_error& error) {
+        throw StorageException(error.what());
     }
 }
 
@@ -109,7 +113,8 @@ bool FileManager::removeFile(const string& path) {
         return false;
     }
 
-    return fs::remove(path);
+    try { return fs::remove(path); }
+    catch (const fs::filesystem_error& error) { throw StorageException(error.what()); }
 }
 
 bool FileManager::removeDirectory(const string& path) {
@@ -117,7 +122,9 @@ bool FileManager::removeDirectory(const string& path) {
         return false;
     }
 
-    fs::remove_all(path);
-
-    return !fs::exists(path);
+    try {
+        fs::remove_all(path);
+        return !fs::exists(path);
+    }
+    catch (const fs::filesystem_error& error) { throw StorageException(error.what()); }
 }

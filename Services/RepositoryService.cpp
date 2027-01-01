@@ -197,6 +197,19 @@ bool RepositoryService::createBranch(const std::string& name,
     return true;
 }
 
+
+Commit* RepositoryService::getCommit(const std::string& commitId) const {
+    return repository.getCommit(commitId);
+}
+
+Commit* RepositoryService::getCurrentCommit() const {
+    return repository.getCurrentCommit();
+}
+
+bool RepositoryService::isDetachedHead() const {
+    return repository.isDetachedHead();
+}
+
 bool RepositoryService::checkoutBranch(const std::string& name) {
     if (!repository.hasBranch(name) || !dataSource.saveCurrentBranch(name)) return false;
     return repository.checkoutBranch(name);

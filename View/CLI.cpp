@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <stdexcept>
+#include "../Exceptions/VcsException.h"
 
 CLI::CLI(
     ConfigService& configService,
@@ -15,7 +16,8 @@ CLI::CLI(
     BranchService& branchService,
     MergeService& mergeService,
     RemoteService& remoteService,
-    PullRequestService& pullRequestService
+    PullRequestService& pullRequestService,
+    RevertService& revertService
 )
     : configService(configService),
     repositoryService(repositoryService),
@@ -28,6 +30,7 @@ CLI::CLI(
     mergeService(mergeService),
     remoteService(remoteService),
     pullRequestService(pullRequestService),
+    revertService(revertService),
     repositoryReady(false) {
 }
 
@@ -163,8 +166,11 @@ void CLI::showHelp() const {
     std::cout << "git merge --abort\n";
     std::cout << "    Abort the current merge operation.\n\n";
 
-    std::cout << "git resolve <file> --use <ours|theirs|manual>\n";
+    std::cout << "git conflict resolve <file> --use <ours|theirs|manual>\n";
     std::cout << "    Resolve a merge conflict.\n\n";
+
+    std::cout << "git revert <commitId>\n";
+    std::cout << "    Safely reverse a commit by creating a new commit.\n\n";
 
     std::cout << "git remote <remote_path>\n";
     std::cout << "    Set the local remote repository path.\n\n";
@@ -857,21 +863,26 @@ bool CLI::executeCommand(
         return true;
     }
 
-    // دستور git resolve
-    if (tokens[1] == "resolve") {
-
-        if (tokenCount != 5 || tokens[3] != "--use") {
-            std::cout << "Usage: git resolve <file> --use "
-                << "<ours|theirs|manual>\n";
+    // دستور استاندارد رفع تعارض
+    if (tokens[1] == "conflict") {
+        if (tokenCount != 6 || tokens[2] != "resolve" || tokens[4] != "--use") {
+            std::cout << "Usage: git conflict resolve <file> --use <ours|theirs|manual>\n";
             return true;
         }
+        mergeService.resolveConflict(tokens[3], tokens[5], std::cout);
+        return true;
+    }
 
-        mergeService.resolveConflict(
-            tokens[2],
-            tokens[4],
-            std::cout
-        );
-
+    // دستور git revert
+    if (tokens[1] == "revert") {
+        if (tokenCount != 3) {
+            std::cout << "Usage: git revert <commitId>\n";
+            return true;
+        }
+        std::string newCommitId;
+        if (revertService.revert(tokens[2], newCommitId)) {
+            std::cout << "Revert completed. New commit: " << newCommitId << "\n";
+        }
         return true;
     }
 
@@ -917,8 +928,19 @@ void CLI::run() {
             break;
         }
 
-        if (!executeCommand(command)) {
-            break;
+        try {
+            if (!executeCommand(command)) {
+                break;
+            }
+        }
+        catch (const VcsException& error) {
+            std::cout << "MyGit error: " << error.what() << "\n";
+        }
+        catch (const std::exception& error) {
+            std::cout << "Unexpected operation error: " << error.what() << "\n";
+        }
+        catch (...) {
+            std::cout << "Unknown error occurred. The program is still running.\n";
         }
     }
 

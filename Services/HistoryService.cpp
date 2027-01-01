@@ -20,7 +20,11 @@ void HistoryService::printCommitSummary(
 
     char dateBuffer[26];
 
+#ifdef _MSC_VER
     ctime_s(dateBuffer, sizeof(dateBuffer), &timestamp);
+#else
+    ctime_r(&timestamp, dateBuffer);
+#endif
 
     output << "Commit: " << commit.getId() << endl;
 
